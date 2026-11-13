@@ -52,6 +52,16 @@ function trimSummary(summary) {
     return <p>{summary}</p>
   }
 }
+// The gene annotation set a result belongs to, for genomes that carry more
+// than one on the same taxon (oryza_v9 has IRGSP, MSU and CSHL annotations of
+// Nipponbare). Prefer the doc's own gene_build; until the API provides one,
+// fall back to the site config's geneBuilds map keyed by system_name.
+function geneBuildOf(gene, config) {
+  if (gene.gene_build) return gene.gene_build;
+  const builds = config && config.geneBuilds;
+  return (builds && builds[gene.system_name]) || null;
+}
+
 const PanLink = (props) => {
   const gene = props.gene;
   const pan = props.pan;
@@ -277,6 +287,7 @@ class Gene extends React.Component {
     const panSite = this.props.config.panSite;
     const searchResult = this.props.searchResult;
     const taxName = this.props.taxName;
+    const geneBuild = geneBuildOf(searchResult, this.props.config);
     const numWordsInDescription = searchResult.description.split(' ').length;
     return (
       <div className="result-gene">
@@ -284,7 +295,9 @@ class Gene extends React.Component {
           <div className="result-gene-title-body">
             {panSite.hasOwnProperty(searchResult.system_name) && <PanLink pan={panSite[searchResult.system_name]} gene={searchResult}/>}
             <div className="gene-title">
-              <div className="gene-species">{taxName}</div>
+              <div className="gene-species">{taxName}
+                {geneBuild && <span className="gene-build"> ({geneBuild})</span>}
+              </div>
               <h3 className="gene-name">{searchResult.name}
                 {searchResult.id !== searchResult.name && <small className="gene-id">&nbsp;{searchResult.id}</small>}
               </h3>

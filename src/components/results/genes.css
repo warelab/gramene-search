@@ -74,6 +74,9 @@ table.xrefs td:nth-child(3) {
     font-size:small;
     font-weight: bold;
 }
+.gene-build {
+    font-style: normal;
+}
 .gene-synonyms {
     font-size: small;
 }
