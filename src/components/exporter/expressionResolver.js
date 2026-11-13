@@ -1,5 +1,6 @@
-const EXPR_FIELD_RE = /^(E[-_][A-Za-z0-9_-]+?)_g(\d+)__expr$/;
-const DIFFEXPR_FIELD_RE = /^(E[-_][A-Za-z0-9_-]+?)_g(\d+)_g(\d+)_(pval|l2fc)_attr_([a-z])$/;
+// Experiment ids: Expression Atlas (E-…) and JGI baseline studies (JGI-…).
+const EXPR_FIELD_RE = /^((?:E|JGI)[-_][A-Za-z0-9_-]+?)_g(\d+)__expr$/;
+const DIFFEXPR_FIELD_RE = /^((?:E|JGI)[-_][A-Za-z0-9_-]+?)_g(\d+)_g(\d+)_(pval|l2fc)_attr_([a-z])$/;
 
 export const EXPRESSION_EXTRA_COLUMNS = [
   'experiment',

@@ -70,6 +70,7 @@ function classifyKey(name, patterns) {
         multiValued: !!p.multiValued,
         expression: !!p.expression,
         isHidden: !!p.is_hidden,
+        description: p.description || '',
         matchGroups: m.slice(1)
       };
     }
@@ -138,7 +139,8 @@ function buildCatalog(sampleDocs) {
       tsvHeader,
       group,
       order: overlayEntry && overlayEntry.order != null ? overlayEntry.order : null,
-      description: (overlayEntry && overlayEntry.description) || '',
+      description: (overlayEntry && overlayEntry.description)
+        || (classified && classified.description) || '',
       type: sampleType || 'unknown',
       multiValued,
       patternId: classified ? classified.patternId : null,

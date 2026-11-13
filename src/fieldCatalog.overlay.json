@@ -11,6 +11,7 @@
     "pathways":     { "label": "Pathways",               "order": 7 },
     "GO":           { "label": "Gene Ontology",          "order": 7 },
     "PO":           { "label": "Plant Ontology",         "order": 8 },
+    "variation":    { "label": "Genetic variation",      "order": 8.5 },
     "lof":          { "label": "Loss of function alleles","order": 9 },
     "MAKER":        { "label": "MAKER transcript metrics","order": 10 },
     "xrefs":        { "label": "External references",    "order": 11 },
@@ -47,14 +48,14 @@
     },
     {
       "id": "expr",
-      "match": "^(E[-_][A-Za-z0-9_-]+?)_g(\\d+)__expr$",
+      "match": "^((?:E|JGI)[-_][A-Za-z0-9_-]+?)_g(\\d+)__expr$",
       "group": "expression",
       "expression": true,
       "labelTemplate": "$1 · g$2"
     },
     {
       "id": "diffexpr",
-      "match": "^(E[-_][A-Za-z0-9_-]+?)_g(\\d+)_g(\\d+)_(pval|l2fc)_attr_([a-z])$",
+      "match": "^((?:E|JGI)[-_][A-Za-z0-9_-]+?)_g(\\d+)_g(\\d+)_(pval|l2fc)_attr_([a-z])$",
       "group": "differential",
       "diffExpression": true,
       "labelTemplate": "$1 · g$2 vs g$3 · $4"
@@ -86,6 +87,30 @@
       "group": "lof",
       "multiValued": true,
       "labelTemplate": "$1 ($2) $3/$4"
+    },
+    {
+      "id": "rsid",
+      "match": "^rsid__attr_ss$",
+      "group": "variation",
+      "multiValued": true,
+      "labelTemplate": "Overlapping variants (rsIDs)",
+      "description": "rsIDs of the variants that overlap the gene"
+    },
+    {
+      "id": "rsid_pav",
+      "match": "^rsid_PAV__attr_ss$",
+      "group": "variation",
+      "multiValued": true,
+      "labelTemplate": "Protein-altering variants (rsIDs)",
+      "description": "rsIDs of the variants that alter the protein sequence"
+    },
+    {
+      "id": "rsid_ptv",
+      "match": "^rsid_PTV__attr_ss$",
+      "group": "variation",
+      "multiValued": true,
+      "labelTemplate": "Protein-truncating variants (rsIDs)",
+      "description": "rsIDs of the variants that truncate the protein"
     },
     {
       "id": "generic_attr",
