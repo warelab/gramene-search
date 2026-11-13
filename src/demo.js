@@ -261,7 +261,7 @@ const panSites = [
     grameneData: 'https://data.gramene.org/oryza_v9',
     // Nipponbare's three annotation sets share a taxon; label each result's
     // species with its set until the API returns gene_build.
-    geneBuilds: {oryza_sativa: 'IRGSP', oryza_sativamsu: 'MSU', oryza_sativacshl: 'CSHL'},
+    geneBuilds: {oryza_sativa: 'RAP', oryza_sativamsu: 'MSU', oryza_sativacshl: 'CSHL'},
     alertText: 'Rice site',
     showViews: true,
     details: {
