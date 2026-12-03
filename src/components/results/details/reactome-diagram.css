@@ -1,0 +1,184 @@
+.rd-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid #ccc;
+    background: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.rd-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #777;
+    font-size: 0.9rem;
+}
+
+.rd-unavailable {
+    padding: 0.75rem 1rem;
+    overflow-y: auto;
+    font-size: 0.85rem;
+}
+.rd-unavailable-head {
+    color: #8a4b00;
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+}
+.rd-unavailable ul {
+    padding-left: 1.2rem;
+    margin: 0.25rem 0 0;
+}
+
+.rd-svg {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.rd-svg:active {
+    cursor: grabbing;
+}
+
+.rd-compartment rect {
+    fill: #fffaf0;
+    stroke: #f0a35e;
+    stroke-width: 2;
+}
+.rd-compartment rect.rd-compartment-inner {
+    fill: none;
+    stroke-width: 1;
+}
+.rd-compartment text {
+    fill: #c06a14;
+    font-weight: 600;
+}
+
+.rd-label {
+    fill: #222;
+    pointer-events: none;
+}
+
+.rd-node,
+.rd-edge,
+.rd-shadow {
+    cursor: pointer;
+}
+.rd-node:hover > rect,
+.rd-node:hover > polygon,
+.rd-node:hover > path {
+    filter: brightness(0.93);
+}
+
+.rd-edge .rd-hit {
+    stroke: transparent;
+    stroke-width: 8;
+    fill: none;
+}
+
+.rd-link path {
+    fill: none;
+    stroke: #888;
+    stroke-dasharray: 4 3;
+}
+
+.rd-toolbar {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.rd-toolbar button {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.92);
+    font-size: 15px;
+    line-height: 1;
+    color: #333;
+}
+.rd-toolbar button:hover {
+    background: #e8f4fa;
+}
+
+.rd-legend {
+    position: absolute;
+    left: 6px;
+    bottom: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.72rem;
+    color: #555;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 1px 6px;
+    border-radius: 3px;
+    pointer-events: none;
+}
+.rd-legend i {
+    display: inline-block;
+    width: 14px;
+    height: 9px;
+    border: 2.5px solid;
+    border-radius: 3px;
+    vertical-align: -1px;
+}
+.rd-legend i.rd-legend-line {
+    height: 5px;
+    border: none;
+    opacity: 0.6;
+    vertical-align: 1px;
+}
+.rd-legend .rd-note {
+    font-style: italic;
+}
+
+.rd-info {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    max-width: min(360px, 60%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    padding: 0.4rem 1.6rem 0.4rem 0.6rem;
+    font-size: 0.8rem;
+}
+.rd-info-title {
+    font-weight: 600;
+    line-height: 1.25;
+}
+.rd-info-meta {
+    color: #666;
+    font-size: 0.75rem;
+    margin-top: 2px;
+}
+.rd-info-links {
+    margin-top: 3px;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+.rd-info-links .btn-link {
+    padding: 0;
+    font-size: 0.8rem;
+}
+.rd-info-close {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    border: none;
+    background: none;
+    font-size: 16px;
+    line-height: 1;
+    color: #888;
+}

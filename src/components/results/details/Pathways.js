@@ -11,134 +11,25 @@ import '../../../../node_modules/react-simple-tree-menu/dist/main.css';
 import {Spinner} from "react-bootstrap";
 import _ from 'lodash'
 import "./tree-view.css"
+import ReactomeDiagram from "./ReactomeDiagram";
 
-const reactomeURL = "https://plantreactome.gramene.org";
-
-// The Reactome Diagram library is GWT-compiled and uses a single shared
-// GWT iframe + window globals — multiple Reactome.Diagram instances on
-// the same page step on each other. We work around this by rendering
-// each pathway diagram inside its own <iframe>, so each gets its own
-// document + window + Reactome global. The iframe communicates with
-// the parent through postMessage.
-function buildIframeSrcDoc() {
-  const proxy = JSON.stringify(reactomeURL);
-  return `<!DOCTYPE html>
-<html><head>
-  <style>html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;}</style>
-  <script async src="${reactomeURL}/DiagramJs/diagram/diagram.nocache.js"><\/script>
-</head><body>
-  <div id="holder" style="width:100%;height:100%;"></div>
-  <script>
-  (function(){
-    var diagram = null;
-    var loadedPathway = null;
-    var pendingPathwayId = null;
-    var pendingReactionId = null;
-    var pendingFlag = null;
-    var resizeTimer = null;
-
-    function dimensions() {
-      return [
-        Math.max(100, document.body.clientWidth),
-        Math.max(100, document.body.clientHeight)
-      ];
-    }
-
-    function whenReady(cb) {
-      if (window.Reactome && window.Reactome.Diagram) cb();
-      else setTimeout(function(){ whenReady(cb); }, 100);
-    }
-
-    function applyLoad() {
-      if (!pendingPathwayId) return;
-      whenReady(function(){
-        if (diagram) {
-          try { diagram.detach(); } catch(e) {}
-        }
-        var dims = dimensions();
-        diagram = window.Reactome.Diagram.create({
-          proxyPrefix: ${proxy},
-          placeHolder: 'holder',
-          width: dims[0],
-          height: dims[1]
-        });
-        var pw = pendingPathwayId;
-        diagram.loadDiagram(pw);
-        diagram.onDiagramLoaded(function(){
-          loadedPathway = pw;
-          if (pendingFlag) diagram.flagItems(pendingFlag);
-          if (pendingReactionId) diagram.selectItem(pendingReactionId);
-        });
-      });
-    }
-
-    window.addEventListener('message', function(e){
-      var data = e.data;
-      if (!data || typeof data !== 'object') return;
-      if (data.type === 'load') {
-        pendingPathwayId = data.pathwayId || null;
-        pendingReactionId = data.reactionId || null;
-        if (data.flag) pendingFlag = data.flag;
-        applyLoad();
-      } else if (data.type === 'select') {
-        pendingReactionId = data.id || null;
-        if (diagram && loadedPathway) {
-          if (data.id) diagram.selectItem(data.id);
-          else diagram.resetSelection();
-        }
-      }
-    });
-
-    window.addEventListener('resize', function(){
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function(){
-        if (loadedPathway) applyLoad();
-      }, 300);
-    });
-  })();
-  <\/script>
-</body></html>`;
-}
+// Plant Reactome instance the diagram layout files are read from. The diagram
+// itself is drawn locally by ReactomeDiagram (no GWT DiagramJs widget).
+const reactomeURL = process.env.PLANT_REACTOME_URL || "https://plantreactome.gramene.org";
 
 class Pathways extends React.Component {
   constructor(props) {
     super(props);
     this.taxonomy = taxonomy.tree(Object.values(props.grameneTaxonomy))
     this.gene = props.geneDocs[props.searchResult.id];
-    this.iframeRef = React.createRef();
-    // srcDoc is constant — the per-instance pathway/reaction state is
-    // pushed in via postMessage so changing pathway doesn't reload the
-    // GWT script.
-    this._iframeSrcDoc = buildIframeSrcDoc();
-    this._iframeReady = false;
     this.state = {
       treeVisible: true,
       height: 500,
-      currentPathwayId: null,
+      // stable ids to try for the diagram: the pathway, then its ancestors
+      // (a subpathway without a diagram of its own is shown in its parent's)
+      diagramIds: [],
       currentReactionId: null,
     };
-  }
-
-  postLoad() {
-    const win = this.iframeRef.current && this.iframeRef.current.contentWindow;
-    if (!win || !this.state.currentPathwayId) return;
-    win.postMessage({
-      type: 'load',
-      pathwayId: this.state.currentPathwayId,
-      reactionId: this.state.currentReactionId,
-      flag: this.gene._id,
-    }, '*');
-  }
-
-  postSelect() {
-    const win = this.iframeRef.current && this.iframeRef.current.contentWindow;
-    if (!win) return;
-    win.postMessage({ type: 'select', id: this.state.currentReactionId || null }, '*');
-  }
-
-  handleIframeLoad = () => {
-    this._iframeReady = true;
-    if (this.state.currentPathwayId) this.postLoad();
   }
 
   startResize(e) {
@@ -170,11 +61,17 @@ class Pathways extends React.Component {
     return `R-${prefix}-${dbId}`;
   }
 
-  loadDiagram(pathwayId, reactionId) {
+  // pathwayIds: the pathway's stable id followed by its ancestors' (nearest first)
+  loadDiagram(pathwayIds, reactionId) {
     this.setState({
-      currentPathwayId: pathwayId,
+      diagramIds: pathwayIds.filter(Boolean),
       currentReactionId: reactionId || null,
     });
+  }
+
+  // react-simple-tree-menu keys are slash-joined dbId paths from the root.
+  stableIdsFromKey(key) {
+    return String(key).split('/').filter(Boolean).reverse().map(id => this.stableId(id));
   }
 
   componentDidMount() {
@@ -207,14 +104,6 @@ class Pathways extends React.Component {
         this.getHierarchy(this.makeTaxonSpecific(docs, this.gene.taxon_id));
       }
     }
-    if (this._iframeReady) {
-      if (prevState.currentPathwayId !== this.state.currentPathwayId && this.state.currentPathwayId) {
-        this.postLoad();
-      } else if (prevState.currentReactionId !== this.state.currentReactionId &&
-                 prevState.currentPathwayId === this.state.currentPathwayId) {
-        this.postSelect();
-      }
-    }
   }
 
   componentWillMount() {
@@ -228,6 +117,7 @@ class Pathways extends React.Component {
       this.pathwayIds.push(+id);
     });
     this.props.doRequestGramenePathways(this.pathwayIds);
+    this.geneReactionIds = pathways.entries.map(r => r.id);
   }
 
   makeTaxonSpecific(docs, taxon_id) {
@@ -285,7 +175,7 @@ class Pathways extends React.Component {
       node.selected = true;
       selectedNode = node;
       if (node.type === "Pathway") {
-        this.loadDiagram(this.stableId(node.id));
+        this.loadDiagram(node.key ? this.stableIdsFromKey(node.key) : [this.stableId(node.id)]);
       } else {
         const reaction = this.stableId(node.id);
         // node.parent is a slash-delimited ancestor path supplied by
@@ -294,9 +184,9 @@ class Pathways extends React.Component {
         // rather than crashing on undefined.split.
         const parentKey = typeof node.parent === 'string' ? node.parent.split("/").pop() : null;
         if (parentKey) {
-          this.loadDiagram(this.stableId(parentKey), reaction);
+          this.loadDiagram(this.stableIdsFromKey(node.parent), reaction);
         } else {
-          this.loadDiagram(reaction);
+          this.loadDiagram([reaction]);
         }
       }
       this.setState({ selectedNode });
@@ -314,11 +204,10 @@ class Pathways extends React.Component {
       lineage.unshift(nodeRef);
     }
     if (lineage[0].id !== undefined && lineage[0].id !== 2894885) {
-      let pathway = this.stableId(lineage[0].id);
+      let pathway = lineage.map(n => this.stableId(n.id));
       let reaction = undefined;
       if (lineage[0].type === "Reaction") {
-        reaction = pathway;
-        pathway = this.stableId(lineage[1].id);
+        reaction = pathway.shift();
       }
       if (lineage[0].selected) {
         selectedNode = undefined;
@@ -359,6 +248,21 @@ class Pathways extends React.Component {
       </div>;
     }
     return <Spinner/>;
+  }
+
+  // Shown in place of the diagram when Plant Reactome can't supply one.
+  renderDiagramFallback() {
+    const entries = (this.gene.annotations.pathways && this.gene.annotations.pathways.entries) || [];
+    if (!entries.length) return null;
+    return <div>
+      {this.gene.name || this.gene._id} takes part in:
+      <ul>
+        {entries.map(e => <li key={e.id}>
+          <a href={`${reactomeURL}/content/detail/${e.id}`} target="_blank" rel="noopener noreferrer">{e.name}</a>
+          {' '}<small className="text-muted">{e.id}</small>
+        </li>)}
+      </ul>
+    </div>;
   }
 
   updateQuery() {
@@ -405,12 +309,13 @@ class Pathways extends React.Component {
             </div>
           )}
           <div className="pathways-diagram-panel">
-            <iframe
-              ref={this.iframeRef}
-              onLoad={this.handleIframeLoad}
-              srcDoc={this._iframeSrcDoc}
-              title="Pathway diagram"
-              style={{ width: '100%', height: '100%', border: 0, display: 'block' }}
+            <ReactomeDiagram
+              baseURL={reactomeURL}
+              diagramIds={this.state.diagramIds}
+              selectedId={this.state.currentReactionId}
+              flagTerms={[this.gene._id]}
+              geneReactions={this.geneReactionIds}
+              fallback={this.renderDiagramFallback()}
             />
           </div>
         </div>
