@@ -28,25 +28,24 @@ export default function OverlayPanel({ presets = [], analysis, busy, error, onRu
   const rows = parseIdentifiers(text);
 
   return (
-    <div className="rd-panel rd-overlay-panel" onPointerDown={e => e.stopPropagation()} onWheel={e => e.stopPropagation()}>
-      <button className="rd-info-close" title="Close" onClick={onClose}>×</button>
-      <div className="rd-info-title">Analysis overlay</div>
-      <div className="rd-info-meta">
+    <div className="rd-overlay-panel">
+      {onClose && <button className="rd-info-close" title="Close" onClick={onClose}>×</button>}
+      <div className="rd-muted">
         Paste identifiers, one per line. Add a value after a tab to colour by expression.
       </div>
       {presets.length > 0 && <div className="rd-preset-row">
-        {presets.map(p => <button key={p.label} className="btn btn-sm btn-outline-secondary"
+        {presets.map(p => <button key={p.label} className="rd-side-btn"
                                   disabled={!!loading} onClick={() => loadPreset(p)}>
           {loading === p.label ? 'Loading…' : p.label}
         </button>)}
       </div>}
-      <textarea value={text} onChange={e => setText(e.target.value)} rows={7} spellCheck={false}
+      <textarea value={text} onChange={e => setText(e.target.value)} rows={6} spellCheck={false}
                 placeholder={'SORBI_3001G007000\nSORBI_3006G220800\t1.8'} />
       <div className="rd-preset-row">
-        <button className="btn btn-sm btn-primary" disabled={!rows.length || busy} onClick={() => onRun(rows)}>
+        <button className="rd-side-btn" disabled={!rows.length || busy} onClick={() => onRun(rows)}>
           {busy ? 'Analysing…' : `Analyse ${rows.length || ''} identifier${rows.length === 1 ? '' : 's'}`}
         </button>
-        {analysis && <button className="btn btn-sm btn-outline-secondary" onClick={onClear}>Clear overlay</button>}
+        {analysis && <button className="rd-side-btn" onClick={onClear}>Clear overlay</button>}
       </div>
       {error && <div className="rd-error">Analysis failed: {error}</div>}
       {analysis && <div className="rd-muted">

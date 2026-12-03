@@ -1,5 +1,8 @@
-/* ReactomeDiagram chrome. Styles for elements inside the <svg> live in
-   reactome/draw.js (SVG_CSS) so exported SVGs carry them. */
+/* ReactomeDiagram chrome, after the Reactome diagram viewer (DiagramJs,
+   https://github.com/reactome/pwp-diagram, Apache-2.0): its control panels'
+   CSS (controls/top, controls/navigation, controls/settings, legends, search),
+   so the controls look like the widget this component replaces. Styles for
+   elements inside the <svg> live in reactome/draw.js (SVG_CSS). */
 
 .rd-container {
     position: relative;
@@ -8,8 +11,12 @@
     overflow: hidden;
     border: 1px solid #ccc;
     background: #fff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-family: "Arial Unicode MS", Arial, sans-serif;
     outline: none;
+    line-height: normal;
+}
+.rd-container button {
+    font-family: inherit;
 }
 
 .rd-message {
@@ -40,12 +47,12 @@
 
 .rd-svg {
     display: block;
-    cursor: grab;
+    cursor: default;
     touch-action: none;
     user-select: none;
 }
 .rd-svg:active {
-    cursor: grabbing;
+    cursor: move;
 }
 .rd-svg .rd-node,
 .rd-svg .rd-edge,
@@ -54,158 +61,299 @@
     cursor: pointer;
 }
 
-.rd-muted {
-    color: #777;
-    font-size: 0.75rem;
-}
-.rd-error {
-    color: #b71c1c;
-    font-size: 0.78rem;
-    margin-top: 4px;
-}
-
-/* --- toolbar (top right) */
-.rd-toolbar {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    z-index: 3;
-}
-.rd-toolbar button {
-    width: 26px;
-    height: 26px;
+/* --- round blue buttons (controls/top/*.css, controls/navigation/*.css) */
+.rd-round,
+.rd-launch,
+.rd-nav button {
+    background-color: #58C3E5;
+    border: none;
+    outline: none;
+    color: white;
+    margin: 0;
     padding: 0;
-    border: 1px solid #bbb;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.92);
-    font-size: 15px;
-    line-height: 1;
-    color: #333;
+    cursor: pointer;
+    box-shadow: 3px 3px 5px 0 rgba(50, 50, 50, 0.75);
 }
-.rd-toolbar button:hover {
-    background: #e8f4fa;
+.rd-round {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    flex: none;
 }
-.rd-toolbar button.on {
-    background: #d6ecf7;
-    border-color: #179ed3;
+.rd-round img,
+.rd-launch img {
+    display: block;
+    height: 32px;
+    width: auto;
+    -webkit-user-drag: none;
+}
+.rd-round:hover,
+.rd-launch:hover,
+.rd-nav button:hover {
+    background-color: #1E95CF;
+}
+.rd-round:active:hover,
+.rd-launch:active:hover,
+.rd-nav button:active:hover {
+    background-color: #066B9E;
+}
+.rd-back span {
+    font-size: 18px;
+    line-height: 32px;
+    font-weight: bold;
 }
 
-/* --- search + overlay panel (top left) */
-.rd-topleft {
+/* --- top left: search launcher + fit (search/SearchLauncher.css) */
+.rd-left-top {
     position: absolute;
-    top: 6px;
-    left: 6px;
-    width: min(300px, 45%);
+    top: 5px;
+    left: 5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     z-index: 4;
 }
-.rd-search {
+.rd-search-launcher {
+    width: 345px;
+    max-width: calc(100vw - 120px);
+    background-color: rgba(88, 195, 229, 0.8);
+    border-radius: 16px;
+    box-shadow: 3px 3px 5px 0 rgba(50, 50, 50, 0.75);
+}
+.rd-search-launcher.rd-expanded-v {
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+    padding-bottom: 6px;
+}
+.rd-search-row {
+    display: flex;
+    align-items: center;
+    height: 32px;
+}
+.rd-launch {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    box-shadow: none;
+    flex: none;
+}
+.rd-search-input {
     position: relative;
+    display: inline-block;
+    margin-left: 4px;
 }
-.rd-search input {
-    width: 100%;
-    font-size: 0.8rem;
-    padding: 3px 7px;
-    border: 1px solid #bbb;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.95);
+.rd-search-input input {
+    border-radius: 5px;
+    height: 20px;
+    width: 220px;
+    border: none;
+    background-color: rgba(35, 104, 139, 0.8);
+    font-size: 14px;
+    color: #fff;
+    padding: 1px 22px 1px 5px;
+    outline: none;
+    box-sizing: content-box;
+    font-family: inherit;
 }
-.rd-search-results {
+.rd-search-input input::placeholder {
+    color: #bcbcbc;
+}
+.rd-search-clear {
     position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    max-height: 260px;
-    overflow-y: auto;
-    margin: 2px 0 0;
+    right: 4px;
+    top: 5px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    opacity: 0.6;
+    cursor: pointer;
+    line-height: 0;
+}
+.rd-search-clear:hover {
+    opacity: 1;
+}
+.rd-search-clear img {
+    height: 12px;
+    width: auto;
+}
+.rd-search-go {
+    background-color: #1e94d0;
+    border: none;
+    border-radius: 5px;
+    margin-left: 5px;
+    padding: 1px 1px 0 1px;
+    opacity: 0.8;
+    width: 22px;
+    height: 22px;
+    cursor: pointer;
+    line-height: 0;
+    flex: none;
+}
+.rd-search-go:hover {
+    opacity: 1;
+}
+.rd-search-go img {
+    height: 16px;
+    width: auto;
+}
+/* suggestions (search/autocomplete/AutoCompletePanel.css) */
+.rd-search-results {
+    margin: 2px 8px 0 40px;
     padding: 0;
     list-style: none;
-    background: #fff;
-    border: 1px solid #bbb;
-    border-radius: 3px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-    font-size: 0.78rem;
+    max-height: 245px;
+    overflow: auto;
+    background-color: rgba(250, 250, 250, 0.95);
+    border-radius: 5px;
+    font-size: 12px;
 }
 .rd-search-results li {
-    padding: 3px 7px;
+    padding: 3px 6px;
     cursor: pointer;
-    border-bottom: 1px solid #f0f0f0;
+    color: #000;
     line-height: 1.25;
 }
 .rd-search-results li.active,
 .rd-search-results li:hover {
-    background: #e8f4fa;
+    background: #c6e8f4;
+}
+.rd-search-results li.rd-search-none {
+    color: #666;
+    cursor: default;
 }
 .rd-search-kind {
     display: inline-block;
-    min-width: 4.5em;
+    min-width: 4.8em;
     margin-right: 5px;
-    font-size: 0.68rem;
-    color: #888;
+    font-size: 10px;
+    color: #1e94d0;
     text-transform: uppercase;
 }
-
-.rd-panel,
-.rd-details {
-    background: rgba(255, 255, 255, 0.97);
-    border: 1px solid #bbb;
-    border-radius: 4px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-    font-size: 0.8rem;
-    padding: 0.45rem 1.6rem 0.5rem 0.6rem;
-    position: relative;
-}
-.rd-overlay-panel {
-    margin-top: 4px;
-}
-.rd-overlay-panel textarea {
-    width: 100%;
-    font-family: Menlo, Consolas, monospace;
-    font-size: 0.72rem;
-    margin: 4px 0;
-}
-.rd-preset-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 4px 0;
+.rd-search-extra {
+    color: #777;
 }
 
-/* --- details panel (right) */
-.rd-details {
+/* --- top right: export + key (controls/top/RightTopLauncherPanel.css) */
+.rd-right-top {
     position: absolute;
-    top: 6px;
-    right: 38px;
-    width: min(300px, 45%);
-    max-height: calc(100% - 150px);
-    min-height: 0;
+    top: 5px;
+    right: 10px;
+    display: flex;
+    gap: 10px;
+    z-index: 4;
+}
+
+/* --- dialogs (context/popups/*.css) */
+.rd-dialog {
+    position: absolute;
+    z-index: 6;
+    border: 3px solid gray;
+    border-radius: 15px;
+    padding: 5px 10px;
+    background: linear-gradient(135deg, rgb(88, 195, 229), rgb(30, 148, 208));
+    color: white;
+    font-size: 13px;
+    box-shadow: 3px 3px 5px 0 rgba(50, 50, 50, 0.75);
+}
+.rd-dialog a {
+    color: white;
+    text-decoration: underline;
+}
+.rd-dialog-title {
+    font-size: medium;
+    margin-bottom: 4px;
+}
+.rd-export-dialog {
+    top: 40px;
+    right: 0;
+    width: 190px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.rd-export-dialog button {
+    background: rgb(6, 107, 158);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 8px;
+    text-align: left;
+    cursor: pointer;
+}
+.rd-export-dialog button:hover {
+    background: rgb(30, 148, 208);
+}
+.rd-key-dialog {
+    top: 40px;
+    right: 0;
+    width: 214px;
+}
+.rd-key-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 4px;
+}
+.rd-key-props {
+    margin-top: 6px;
+    display: grid;
+    gap: 3px;
+    font-size: 12px;
+}
+.rd-key-props i {
+    display: inline-block;
+    width: 16px;
+    height: 10px;
+    border: 3px solid;
+    border-radius: 3px;
+    background: #fff;
+    vertical-align: -2px;
+    margin-right: 4px;
+}
+
+/* the item details dialog (context/ContextDialogPanel) */
+.rd-context-dialog {
+    width: 330px;
+    max-height: 260px;
     overflow-y: auto;
-    z-index: 3;
+    padding: 6px 10px 8px;
+}
+.rd-details {
+    position: relative;
+    font-size: 12.5px;
+    padding-right: 18px;
 }
 .rd-info-title {
-    font-weight: 600;
+    font-weight: bold;
+    font-size: 14px;
     line-height: 1.25;
 }
 .rd-info-meta {
-    color: #666;
-    font-size: 0.75rem;
+    color: #e3f5fb;
+    font-size: 12px;
     margin-top: 2px;
 }
 .rd-info-row {
     margin-top: 3px;
 }
-.rd-analysis-row {
-    color: #6d4c00;
+.rd-muted {
+    color: #e3f5fb;
+    font-size: 12px;
+}
+.rd-error {
+    color: #ffe0e0;
+    font-size: 12px;
+    margin-top: 4px;
 }
 .rd-info-section {
     margin-top: 6px;
 }
 .rd-info-head {
-    font-size: 0.7rem;
+    font-size: 11px;
     text-transform: uppercase;
-    color: #888;
+    color: #e3f5fb;
     letter-spacing: 0.02em;
 }
 .rd-info-section ul {
@@ -221,97 +369,316 @@
     border: none;
     background: none;
     padding: 0;
-    color: #0b66a3;
+    color: #fff;
     text-align: left;
-    font-size: 0.78rem;
+    font-size: 12.5px;
     line-height: 1.3;
+    cursor: pointer;
 }
 .rd-item:hover {
     text-decoration: underline;
 }
 .rd-info-links {
-    margin-top: 5px;
+    margin-top: 6px;
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
     align-items: center;
 }
-.rd-info-links .btn-link {
+.rd-info-links .btn-link,
+.rd-info-links button {
     padding: 0;
-    font-size: 0.8rem;
+    font-size: 12.5px;
+    color: #fff;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
 }
 .rd-info-close {
     position: absolute;
-    top: 2px;
-    right: 4px;
+    top: -2px;
+    right: -4px;
     border: none;
     background: none;
-    font-size: 16px;
+    font-size: 18px;
     line-height: 1;
-    color: #888;
+    color: #fff;
+    cursor: pointer;
 }
 
-/* --- overview (bottom right) */
-.rd-overview {
+/* --- right: settings container (controls/settings/HideableContainerPanel.css) */
+.rd-side {
     position: absolute;
-    right: 6px;
-    bottom: 6px;
-    border: 1px solid #bbb;
-    border-radius: 3px;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    line-height: 0;
-    cursor: crosshair;
-    z-index: 2;
+    top: 50%;
+    right: 0;
+    margin-top: -150px;
+    height: 300px;
+    width: 28px;
+    display: flex;
+    z-index: 5;
+    border: 2px solid #1e95cf;
+    border-right: none;
+    border-radius: 15px 0 0 15px;
+    background: linear-gradient(135deg, rgb(88, 195, 229), rgb(30, 148, 208));
+    opacity: 0.95;
+    color: white;
+    overflow: hidden;
+    transition: width 0.3s ease;
+    box-sizing: border-box;
 }
-
-/* --- legend (bottom left) */
-.rd-legend {
-    position: absolute;
-    left: 6px;
-    bottom: 4px;
-    max-width: calc(100% - 200px);
+.rd-side:hover {
+    width: 32px;
+}
+.rd-side.rd-side-open {
+    width: 300px;
+}
+.rd-side-buttons {
+    flex: none;
+    width: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+.rd-side-buttons button {
+    color: white;
+    border: 1px solid #fff;
+    border-right: none;
+    border-radius: 10px 0 0 10px;
+    background: rgb(88, 195, 229);
+    padding: 0 2px;
+    outline: none;
+    width: 100%;
+    height: 80px;
+    margin-top: -1px;
+    cursor: pointer;
+    transition: width 0.2s ease-in-out;
+}
+.rd-side-buttons button:hover {
+    background: rgb(30, 148, 208);
+}
+.rd-side-buttons button.rd-tab-selected {
+    background: rgb(6, 107, 158);
+}
+.rd-side-buttons button img {
+    height: 16px;
+    width: auto;
+}
+.rd-side-buttons .rd-side-showhide {
+    height: 22px;
+    border: none;
+    background: none;
+    margin: 2px 0;
+}
+.rd-side-buttons .rd-side-showhide:hover {
+    background: none;
+}
+.rd-side-showhide img {
+    height: 13px;
+}
+.rd-side-showhide img.rd-flip {
+    transform: rotate(180deg);
+}
+.rd-side-body {
+    flex: none;
+    width: 270px;
+    padding: 3px 6px;
+    overflow-y: auto;
+    font-size: 13px;
+}
+.rd-side-header {
+    font-size: medium;
+    margin: 4px 0 6px;
+}
+.rd-side-content p {
+    margin: 0 0 6px;
+}
+.rd-side-content a {
+    color: white;
+}
+.rd-side-content label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.rd-side-content select {
+    width: 130px;
+    font-size: 12px;
+    color: #000;
+}
+.rd-side-btn {
+    background: rgb(6, 107, 158);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.rd-side-btn:hover {
+    background: rgb(30, 148, 208);
+}
+.rd-side-btn:disabled {
+    background: #9a9c9e;
+    cursor: default;
+}
+.rd-overlay-panel textarea {
+    width: 100%;
+    font-family: Menlo, Consolas, monospace;
+    font-size: 11px;
+    margin: 4px 0;
+    color: #000;
+    box-sizing: border-box;
+}
+.rd-preset-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    font-size: 0.72rem;
-    color: #555;
-    background: rgba(255, 255, 255, 0.85);
-    padding: 1px 6px;
-    border-radius: 3px;
-    pointer-events: none;
+    gap: 4px;
+    margin: 4px 0;
 }
-.rd-legend i {
-    display: inline-block;
-    width: 14px;
-    height: 9px;
-    border: 2.5px solid;
-    border-radius: 3px;
-    vertical-align: -1px;
-}
-.rd-legend i.rd-legend-line {
-    height: 5px;
-    border: none;
-    opacity: 0.6;
-    vertical-align: 1px;
-}
-.rd-legend-scale i {
-    width: 60px;
-    border: 1px solid #aaa;
-    margin: 0 4px;
-}
-.rd-legend .rd-note {
-    font-style: italic;
-}
-.rd-export-error {
-    position: absolute;
-    left: 6px;
-    bottom: 24px;
-    background: #fff;
-    padding: 1px 6px;
+.rd-overlay-panel .rd-muted {
+    font-size: 12px;
 }
 
-/* --- context menu */
+/* --- bottom left: thumbnail (thumbnail/diagram/DiagramThumbnail) */
+.rd-overview {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    background: white;
+    border: 1px solid grey;
+    line-height: 0;
+    cursor: default;
+    z-index: 2;
+}
+.rd-overview svg {
+    cursor: move;
+}
+
+/* --- bottom right: navigation (controls/navigation/NavigationControlPanel.css) */
+.rd-nav {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 62px;
+    height: 46px;
+    z-index: 3;
+}
+.rd-nav button {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 12px;
+    line-height: 0;
+}
+.rd-nav button img {
+    height: 16px;
+    width: auto;
+}
+.rd-nav .rd-nav-up { left: 12px; top: 0; }
+.rd-nav .rd-nav-left { left: 0; top: 12px; }
+.rd-nav .rd-nav-right { left: 24px; top: 12px; }
+.rd-nav .rd-nav-down { left: 12px; top: 24px; }
+.rd-nav .rd-nav-zoomin { left: 40px; top: 0; }
+.rd-nav .rd-nav-zoomout { left: 40px; top: 24px; }
+
+/* --- legends (legends/LegendPanel.css) */
+.rd-legend-panel {
+    background-color: rgba(240, 240, 240, 0.9);
+    border: 1px solid lightgray;
+    border-radius: 15px;
+    box-shadow: 3px 3px 5px 0 rgba(50, 50, 50, 0.75);
+    color: #000;
+}
+.rd-bottom {
+    position: absolute;
+    bottom: 1px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    z-index: 3;
+}
+.rd-bottom .rd-legend-panel {
+    border-radius: 5px;
+    margin-bottom: 10px;
+    height: 28px;
+    width: 374px;
+    max-width: calc(100vw - 40px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+.rd-control-label {
+    margin-left: 20px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.rd-close {
+    border: none;
+    background: none;
+    padding: 0;
+    margin: 2px 3px;
+    cursor: pointer;
+    line-height: 0;
+    flex: none;
+}
+.rd-close img {
+    width: 24px;
+    height: 24px;
+}
+.rd-close .rd-close-hovered,
+.rd-close:hover .rd-close-normal {
+    display: none;
+}
+.rd-close:hover .rd-close-hovered {
+    display: inline;
+}
+.rd-expression-legend {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 50px;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    z-index: 3;
+}
+.rd-expression-legend i {
+    display: block;
+    width: 20px;
+    height: 180px;
+    border: 1px solid #999;
+}
+
+/* --- notifications (controls/notifications/*.css) */
+.rd-notifications {
+    position: absolute;
+    top: 48px;
+    right: 10px;
+    z-index: 6;
+}
+.rd-notification {
+    background-color: #066b9e;
+    color: white;
+    border: 1px solid cadetblue;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.9em;
+    opacity: 0.9;
+    box-shadow: 3px 3px 5px 0 rgba(50, 50, 50, 0.75);
+}
+
+/* --- background context menu */
 .rd-menu {
     position: absolute;
     z-index: 10;
@@ -322,8 +689,8 @@
     background: #fff;
     border: 1px solid #bbb;
     border-radius: 4px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-    font-size: 0.8rem;
+    box-shadow: 3px 3px 5px 0 rgba(50, 50, 50, 0.5);
+    font-size: 13px;
 }
 .rd-menu li > button,
 .rd-menu li > a {
@@ -336,10 +703,11 @@
     color: #222;
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
 }
 .rd-menu li > button:hover,
 .rd-menu li > a:hover {
-    background: #e8f4fa;
+    background: #c6e8f4;
 }
 .rd-menu-sep {
     height: 1px;
