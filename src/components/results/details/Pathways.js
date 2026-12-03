@@ -250,6 +250,30 @@ class Pathways extends React.Component {
     return <Spinner/>;
   }
 
+  // Identifier lists the diagram's analysis overlay can start from.
+  overlayPresets() {
+    if (!this._overlayPresets) {
+      const MAX = 5000;
+      this._overlayPresets = [
+        {
+          label: 'Genes in current search (this species)',
+          load: () => {
+            const api = this.props.grameneAPI;
+            const q = this.props.grameneFiltersQueryString;
+            return fetch(`${api}/search?q=${q}&fq=taxon_id:${this.gene.taxon_id}&fl=id&rows=${MAX}`)
+              .then(r => r.json())
+              .then(json => ((json && json.response && json.response.docs) || []).map(d => [d.id]));
+          },
+        },
+        {
+          label: 'This gene',
+          load: () => Promise.resolve([[this.gene._id]]),
+        },
+      ];
+    }
+    return this._overlayPresets;
+  }
+
   // Shown in place of the diagram when Plant Reactome can't supply one.
   renderDiagramFallback() {
     const entries = (this.gene.annotations.pathways && this.gene.annotations.pathways.entries) || [];
@@ -315,6 +339,7 @@ class Pathways extends React.Component {
               selectedId={this.state.currentReactionId}
               flagTerms={[this.gene._id]}
               geneReactions={this.geneReactionIds}
+              overlayPresets={this.overlayPresets()}
               fallback={this.renderDiagramFallback()}
             />
           </div>
@@ -332,6 +357,8 @@ class Pathways extends React.Component {
 }
 
 export default connect(
+  'selectGrameneAPI',
+  'selectGrameneFiltersQueryString',
   'selectGrameneTaxonomy',
   'selectGramenePathways',
   'doRequestGramenePathways',
