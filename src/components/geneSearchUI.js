@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react'
 import { connect } from 'redux-bundler-react'
 import { Navbar, Nav, NavDropdown, Container, OverlayTrigger, Popover} from 'react-bootstrap'
 import Switch from 'react-switch'
-import { IoAlertCircle } from 'react-icons/io5'
 import { BsGearFill,BsTrash,BsChevronDown,BsChevronRight } from 'react-icons/bs'
 import GeneList from './results/GeneList'
 import TaxDist from './results/TaxDist'
@@ -17,11 +16,9 @@ import AttrTableView from './attrTable/AttrTableView'
 import OntologyEnrichment from './results/OntologyEnrichment'
 import TaxDistTbrowse from './results/TaxDistTbrowse'
 import Facets from './facets/FacetCounts'
-import { EXPANSIONS, expansionType, expansionLabel, safeClassName, editorKindFor } from '../bundles/filters'
 import GenomicIntervalForm from './GenomicIntervalForm'
-import FilterEditor from './FilterEditor'
+import FilterTree from './FilterTree'
 import Auth from './Auth'
-import ReactGA from 'react-ga4'
 import './styles.css';
 
 const CollapsibleSection = ({ title, defaultOpen = true, extra, children }) => {
@@ -95,139 +92,6 @@ const Status = connect(
   StatusCmp
 );
 
-const handleClick = (e, moveCopyMode, showMarked, node, actions) => {
-  if (!e) e = window.event;
-  e.cancelBubble = true;
-  if (e.stopPropagation) e.stopPropagation();
-
-  if (showMarked && moveCopyMode) {
-    if (node.marked) {
-      actions.selectTarget(node);
-    }
-    else {
-      actions.unmarkTargets()
-    }
-  }
-  console.log(node, showMarked);
-};
-function logAction(action) {
-  ReactGA.event({
-    category: 'Search',
-    action: action
-  })
-}
-const Filter = ({node,moveCopyMode,showMarked,actions}) => {
-  const [editing, setEditing] = useState(false);
-  let classes = 'gramene-filter gramene-filter';
-  if (node.operation) {
-    classes = `${classes}-${safeClassName(node.operation)}`
-  }
-  // An expansion decorates whatever node it sits on, leaf or group — same as negate.
-  const expType = expansionType(node);
-  if (expType) {
-    classes = `${classes} gramene-filter-EXPAND gramene-filter-EXPAND-${safeClassName(expType)}`
-  }
-  if (node.negate) {
-    classes = `${classes} gramene-filter-NOT`
-  }
-  if (showMarked && node.marked) {
-    classes = `${classes} gramene-filter-marked`
-  }
-  let content = '';
-  let menu = '';
-  let children = [];
-
-  if (node.showMenu) {
-    let key=1;
-    let menuItems = [];
-    if (node.hasOwnProperty('operation')) {
-      menuItems.push(<li key={key++} onClick={()=>{logAction(`Change to ${node.operation}`); actions.changeOperation(node)}}>convert to <i>{node.operation === 'AND' ? 'OR' : 'AND'}</i></li>);
-    }
-    // A node carries at most one expansion, so the types are radios rather than
-    // separate commands. Any node can carry one, leaf or group — attaching it to a
-    // group means "expand whatever this group matches".
-    menuItems.push(
-      <li key={key++} className='gramene-filter-menu-label'>expand search</li>
-    );
-    Object.keys(EXPANSIONS).forEach(type => {
-      const checked = expType === type;
-      menuItems.push(
-        <li key={key++} className='gramene-filter-menu-radio'
-            onClick={()=>{
-              // Re-picking the active type clears it — the only way to remove an
-              // expansion from the root, which has no `delete`.
-              if (checked) { logAction(`Remove expansion`); actions.removeExpansion(node); }
-              else { logAction(`Expand by ${type}`); actions.expand(node, type); }
-            }}>
-          <input type='radio' readOnly checked={checked} onChange={()=>{}}
-                 name={`gramene-expand-${node.leftIdx}`}/>
-          {EXPANSIONS[type].label}
-        </li>
-      );
-    });
-    if (editorKindFor(node)) {
-      menuItems.push(<li key={key++} onClick={()=>{logAction(`Edit filter`); actions.toggleMenu(node); setEditing(true)}}>edit</li>);
-    }
-    if (node.leftIdx > 0) {
-      menuItems.push(<li key={key++} onClick={()=>{logAction(`Delete filter`); actions.deleteNode(node)}}>delete</li>);
-      menuItems.push(<li key={key++} onClick={()=>{logAction(`Move filter`); actions.markTargets(node,'move')}}>move{node.isSource && ' select destination'}</li>);
-      menuItems.push(<li key={key++} onClick={()=>{logAction(`Copy filter`); actions.markTargets(node,'copy')}}>copy{node.isSource && ' select destination'}</li>)
-    }
-    menuItems.push(<li key={key++} onClick={()=>{logAction(`Negate filter`); actions.negate(node)}}>negate</li>);
-    menu = <div className='gramene-filter-menu'><ul>{menuItems}</ul></div>;
-  }
-  let warning;
-  if (node.warning) {
-    const popover = (
-      <Popover>
-        <Popover.Header as="h3">Warning</Popover.Header>
-        <Popover.Body>{node.warning}</Popover.Body>
-      </Popover>
-    );
-    warning = (
-      <OverlayTrigger placement="auto" overlay={popover}><span style={{float:'right', color:'red', cursor:'pointer'}}><IoAlertCircle/></span></OverlayTrigger>
-    )
-  }
-  // Shown above the node's own label, since the expansion applies to whatever that
-  // node resolves to rather than replacing it.
-  const expBadge = expType
-    ? <span className='gramene-filter-expansion'
-            onClick={()=>actions.toggleMenu(node)}>{expansionLabel(node)}</span>
-    : null;
-  if (node.operation) {
-    children = node.children.map((child,idx) => <Filter key={idx} moveCopyMode={moveCopyMode} node={child} showMarked={showMarked} actions={actions}/>);
-    content = (
-      <div>
-        {expBadge}
-        <span className='gramene-filter-operation'
-              onClick={()=>actions.toggleMenu(node)}>{node.operation}</span>
-        {warning}
-      </div>
-    );
-  }
-  else {
-    content = (
-      <>
-        {expBadge}
-        <span className='gramene-filter-text'
-              onClick={()=>actions.toggleMenu(node)}>{node.category} |&nbsp;{node.name}</span>
-      </>
-    );
-  }
-  const editor = editing ? (
-    <FilterEditor node={node}
-                  grameneMaps={actions.grameneMaps}
-                  targetTaxonId={actions.targetTaxonId}
-                  onCancel={()=>setEditing(false)}
-                  onSave={(fq_value, name)=>{ setEditing(false); actions.editNode(node, fq_value, name); }}/>
-  ) : null;
-  return (
-    <div key={node.leftIdx} className={classes} onClick={(e)=>handleClick(e,moveCopyMode, showMarked,node,actions)}>
-      {content}{menu}{editor}{children}
-    </div>
-  )
-};
-
 const FiltersCmp = props => {
   const actions = {
     negate: props.doNegateGrameneFilter,
@@ -240,7 +104,8 @@ const FiltersCmp = props => {
     unmarkTargets: props.doUnmarkGrameneFilterTargets,
     toggleMenu: props.doToggleGrameneFilterMenu,
     editNode: props.doEditGrameneFilter,
-    // Carried alongside the actions so every nested Filter can reach them without
+    hideMarks: props.doHideGrameneFilterMarks,
+    // Carried alongside the actions so every nested filter can reach them without
     // threading two more props through the recursion.
     grameneMaps: props.grameneMaps,
     targetTaxonId: props.targetTaxonId
@@ -255,10 +120,7 @@ const FiltersCmp = props => {
     return <div className={containerClass}>
       <CollapsibleSection title="Filters"
         extra={<span style={{cursor:'pointer', marginRight:'0.5rem'}} onClick={(e)=>{e.stopPropagation(); props.doClearGrameneFilters()}}><BsTrash/></span>}>
-        <Filter node={props.grameneFilters}
-                     moveCopyMode={props.grameneFilters.moveCopyMode}
-                     showMarked={props.grameneFilters.showMarked}
-                     actions={actions}/>
+        <FilterTree root={props.grameneFilters} actions={actions}/>
         {intervalForm}
       </CollapsibleSection>
     </div>
@@ -266,7 +128,8 @@ const FiltersCmp = props => {
   else {
     return <div className={containerClass}>
       <CollapsibleSection title="Filters">
-        <div className='gramene-filter gramene-filter-AND'>No filters defined</div>
+        {/* FilterTree draws the "No filters defined" line itself. */}
+        <FilterTree root={props.grameneFilters} actions={actions}/>
         {intervalForm}
       </CollapsibleSection>
     </div>
@@ -289,6 +152,7 @@ const Filters = connect(
   'selectTargetTaxonId',
   'doAddGrameneInterval',
   'doEditGrameneFilter',
+  'doHideGrameneFilterMarks',
   'doClearGrameneFilters',
   FiltersCmp
 );

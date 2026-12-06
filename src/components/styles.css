@@ -47,15 +47,32 @@
 .gramene-filter-container,
 .sorghumbase-filter-container {
 }
+/* ── Filters panel ────────────────────────────────────────────────────────
+   Markup: components/FilterTree.js. The class names the guided tour depends on
+   are listed at the top of that file.
+
+   Both host sites load their theme's Bootstrap 4 before this file and a
+   Bootstrap 5 after it (it arrives with gramene-genetree-vis), and the
+   SorghumBase theme also styles every <button> (transition: all 0.3s, and
+   outline: 0 !important on focus) and forces padding, weight and size on .btn
+   with !important. Nothing here may lean on the host: every control below is a
+   plain <button> with a class of its own, and each class states its whole box
+   (background, border, radius, margin, padding, colour, weight, line-height,
+   cursor, transition). Hover changes a background and never a font weight, so
+   rows keep their height. */
 .gramene-filter {
     padding-left: 4px;
     padding-right: 4px;
     padding-bottom: 4px;
     background-color: white;
+    /* Stated, not inherited: on SorghumBase the inherited value is the theme's
+       #777 unless the Bootstrap 5 copy happens to load last. */
+    color: #212529;
     font-size: 0.875rem; /* ~14px — explicit instead of 'small' keyword */
+    border-radius: 3px;
 }
-.gramene-filter span:hover {
-    font-weight:bolder;
+.gramene-filter .gramene-filter {
+    margin-top: 3px;
 }
 .gramene-filter-AND {
     background-color: #ffcd82;
@@ -68,58 +85,465 @@
 .gramene-filter-EXPAND {
     background-color: #c3dcf5;
 }
-.gramene-filter-expansion {
-    display: block;
-    text-align: center;
-    font-style: italic;
-    font-size: 0.8rem;
-    color: #1c4f80;
-}
 .gramene-filter-NOT {
     border-left-color: #ff5354;
     border-left-style: inset;
     border-left-width: 4px;
     padding-left: 4px;
 }
-.gramene-filter-operation {
-    text-align: center;
-    font-style: italic;
+
+/* A node that has just changed flashes once. (It used to turn bold until the app
+   went idle, which changed the height of its row.) Only the outermost marked
+   node animates. There is no 100% keyframe, so each property returns to
+   whatever the node's own classes give it. The panel takes the class off again
+   when the animation ends (FilterTree.js looks for it by this name), so a
+   second change to the same row flashes too. */
+@keyframes grameneFilterFlash {
+    0% { background-color: #fff3a0; box-shadow: inset 0 0 0 2px #e0a800; }
 }
 .gramene-filter-marked {
-    font-weight: bolder;
-    /*background-color: #feff96;*/
+    animation: grameneFilterFlash 1.4s ease-out 1;
 }
-.gramene-filter-menu ul {
-    border-top-style: solid;
-    border-top-width: 2px;
+.gramene-filter-marked .gramene-filter-marked {
+    animation: none;
+}
+/* With reduced motion it does not fade: it shows as it starts and goes at the
+   end. It is still an animation, so its end still takes the mark off. */
+@media (prefers-reduced-motion: reduce) {
+    .gramene-filter-marked {
+        animation-timing-function: steps(1, end);
+    }
+}
+
+/* The header row of a filter or group: label on the left, "more" on the right.
+   The whole row is the click target. */
+.gramene-filter-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 3px 0 2px;
+    cursor: pointer;
+}
+.gramene-filter-label {
+    flex: 1 1 auto;
+    /* Lets a long name wrap instead of widening the sidebar. The label is never
+       cut short: the tour finds a filter by the text of its name. */
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.gramene-filter-category {
+    color: #495057;
+}
+.gramene-filter-name {
+    font-weight: 600;
+}
+.gramene-filter-not {
+    display: inline-block;
+    /* plus the space that follows it in the markup */
+    margin-right: 1px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background-color: #b02a37;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.5;
+    vertical-align: 1px;
+}
+.gramene-filter-hint {
+    font-style: italic;
+    color: #343a40;
+}
+.gramene-filter-op-text {
+    margin-right: 3px;
+    font-weight: 700;
+}
+.gramene-filter-warning {
+    margin-left: 4px;
+    color: #c0202d;
+    cursor: pointer;
+}
+/* On a line of its own under the label, as wide as its text. */
+.gramene-filter-expansion {
+    display: block;
+    width: fit-content;
+    margin-top: 2px;
+    padding: 0 7px;
+    border-radius: 9px;
+    background-color: #1c4f80;
+    color: #fff;
+    font-size: 0.72rem;
+    line-height: 1.5;
+}
+
+/* While a row's own panel is open its header shows the label alone. The panel
+   says the rest (NOT is a pressed button there, the expansion a checked radio),
+   so nothing in the header changes size as those are switched, and the panel
+   stays where it is under the pointer. The header also keeps the height it had
+   before it was opened (FilterTree.js gives it a min-height), so the click that
+   opens it does not move the panel either. The red edge takes the place of the
+   row's left padding for the same reason. (Both elements stay in the document:
+   the tour looks for .gramene-filter-expansion.) */
+.gramene-filter-open > .gramene-filter-head .gramene-filter-not,
+.gramene-filter-open > .gramene-filter-head .gramene-filter-expansion {
+    display: none;
+}
+.gramene-filter-open.gramene-filter-NOT {
     padding-left: 0;
 }
-.gramene-filter-menu li {
-    display: block;
-    cursor: pointer;
-    padding: 8px 8px 8px 15px; /* vertical padding makes tap targets ~36px+ */
+/* "No filters defined": it takes the focus when the last filter is deleted
+   from the keyboard. SorghumBase's theme takes the outline off anything with
+   tabindex="-1" that has the focus, with !important. This selector is the more
+   specific, so its !important wins wherever the theme's CSS loads. */
+.gramene-filter-tree > .gramene-filter-none:focus-visible {
+    outline: 2px solid #2a6ebb !important;
+    outline-offset: -2px;
 }
-.gramene-filter-menu li:hover {
+
+/* The AND | OR switch on a group's header. */
+.gramene-filter-switch {
+    display: inline-flex;
+    margin-right: 3px;
+    vertical-align: 1px;
+}
+.gramene-filter-switch-btn {
+    appearance: none;
+    position: relative;
+    margin: 0;
+    padding: 0 6px;
+    border: 1px solid #495057;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.6);
+    color: #343a40;
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.6;
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+    transition: none;
+}
+.gramene-filter-switch-btn:first-child {
+    border-radius: 4px 0 0 4px;
+}
+.gramene-filter-switch-btn:last-child {
+    margin-left: -1px;
+    border-radius: 0 4px 4px 0;
+}
+.gramene-filter-switch-btn:hover {
+    background: #fff;
+    color: #212529;
+}
+.gramene-filter-switch-btn.gramene-filter-switch-on,
+.gramene-filter-switch-btn.gramene-filter-switch-on:hover {
+    background: #343a40;
+    color: #fff;
+    cursor: default;
+}
+
+/* "More" (three dots): says that the row opens. */
+.gramene-filter-more {
+    appearance: none;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    color: #495057;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    transition: none;
+}
+.gramene-filter-head:hover > .gramene-filter-more,
+.gramene-filter-open > .gramene-filter-head > .gramene-filter-more {
+    border-color: rgba(0, 0, 0, 0.3);
+    background: rgba(0, 0, 0, 0.08);
+    color: #212529;
+}
+
+/* The panel under an open row: toolbar, then the editor while editing, then the
+   expansion choice. */
+.gramene-filter-menu {
+    margin: 2px 0;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    background-color: #fff;
+    cursor: default;
+}
+.gramene-filter-tools {
+    display: flex;
+    flex-wrap: wrap; /* deep in the tree Delete drops to a second row */
+    gap: 2px;
+    padding: 3px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+}
+.gramene-filter-tool {
+    appearance: none;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 34px;
+    min-height: 38px;
+    margin: 0;
+    padding: 3px 2px 2px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: #343a40;
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 400;
+    line-height: 1.1;
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+    transition: none;
+}
+.gramene-filter-tool-icon {
+    display: inline-flex;
+    font-size: 1rem;
+    line-height: 1;
+}
+.gramene-filter-tool:hover {
+    border-color: #adb5bd;
+    background: #e9ecef;
+    color: #212529;
+}
+/* Pressed: Edit while the editor is open. */
+.gramene-filter-tool.gramene-filter-tool-on,
+.gramene-filter-tool.gramene-filter-tool-on:hover {
+    border-color: #2a6ebb;
+    background: #e3eefb;
+    color: #174a85;
+}
+/* NOT while the filter is negated: the red of the NOT badge and the filter's
+   left edge, so red means "negated" and nothing else. */
+.gramene-filter-tool.gramene-filter-tool-not.gramene-filter-tool-on,
+.gramene-filter-tool.gramene-filter-tool-not.gramene-filter-tool-on:hover {
+    border-color: #b02a37;
+    background: #b02a37;
+    color: #fff;
+}
+/* Delete, set apart at the far end of the row. */
+.gramene-filter-tool.gramene-filter-tool-danger {
+    margin-left: auto;
+    color: #a01c28;
+}
+.gramene-filter-tool.gramene-filter-tool-danger:hover {
+    border-color: #a01c28;
+    background: #fbe9eb;
+    color: #7d141e;
+}
+.gramene-filter-tool[aria-disabled="true"],
+.gramene-filter-tool[aria-disabled="true"]:hover {
+    border-color: transparent;
+    background: transparent;
+    color: #343a40;
+    opacity: 0.4;
+    cursor: default;
+}
+
+.gramene-filter-expand {
+    padding: 3px 4px 4px;
+}
+/* Heading for the expansion radios — a label, not a command. */
+.gramene-filter-menu-label {
+    padding: 1px 2px 2px;
+    color: #343a40;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: default;
+}
+.gramene-filter-menu-radio,
+.gramene-filter-expand-none {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.gramene-filter-menu-radio:hover,
+.gramene-filter-expand-none:hover {
     background-color: #feff96;
 }
-/* Group heading for the expansion radios — a label, not a command. */
-.gramene-filter-menu li.gramene-filter-menu-label {
-    cursor: default;
-    font-weight: bold;
-    padding-bottom: 2px;
-}
-.gramene-filter-menu li.gramene-filter-menu-label:hover {
-    background-color: transparent;
-}
-.gramene-filter-menu li.gramene-filter-menu-radio {
-    padding-top: 4px;
-    padding-bottom: 4px;
-    padding-left: 25px;
-}
-.gramene-filter-menu li.gramene-filter-menu-radio input {
-    margin-right: 6px;
-    vertical-align: middle;
+.gramene-filter-menu-radio input,
+.gramene-filter-expand-none input {
+    flex: 0 0 auto;
+    margin: 0;
     cursor: pointer;
+}
+
+/* Move or copy in progress: a banner above the tree, and every place the filter
+   can go outlined and tagged with what choosing it will do. */
+.gramene-filter-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 4px;
+    padding: 5px 6px;
+    border: 1px solid #1c4f80;
+    border-left-width: 4px;
+    border-radius: 4px;
+    background-color: #fff;
+    color: #212529;
+    font-size: 0.8rem;
+    line-height: 1.3;
+}
+.gramene-filter-banner-text {
+    flex: 1 1 110px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.gramene-filter-banner-hint {
+    color: #495057;
+}
+.gramene-filter-banner-cancel {
+    appearance: none;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 2px 8px;
+    border: 1px solid #6c757d;
+    border-radius: 4px;
+    background: #fff;
+    color: #212529;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 400;
+    line-height: 1.4;
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+    transition: none;
+}
+.gramene-filter-banner-cancel:hover {
+    background: #e9ecef;
+}
+.gramene-filter-tree-moving .gramene-filter-head {
+    /* The tag goes on a row of its own under the label, at the right, so that it
+       never squeezes the name into a narrow column. */
+    flex-wrap: wrap;
+    cursor: default;
+}
+.gramene-filter-tree-moving .gramene-filter-label {
+    flex: 1 1 100%;
+}
+.gramene-filter-droppable {
+    outline: 2px dashed #1c4f80;
+    outline-offset: -2px;
+}
+.gramene-filter-droppable > .gramene-filter-head {
+    cursor: pointer;
+}
+/* The filter or group being moved or copied: greyed with stripes, not faded,
+   so that its text stays readable. It is still a click target (a click on it
+   calls the move off). Its label ends with words that are read out and not
+   shown, saying that it is the one being moved or copied. */
+.gramene-filter-unseen {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+.gramene-filter-source {
+    background-color: #eef0f2;
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(73, 80, 87, 0.1) 6px 12px);
+}
+.gramene-filter-source .gramene-filter {
+    background: transparent;
+}
+.gramene-filter-drop {
+    appearance: none;
+    flex: 0 0 auto;
+    margin: 0 0 0 auto;
+    padding: 0 7px;
+    border: 1px solid #1c4f80;
+    border-radius: 10px;
+    background: #1c4f80;
+    color: #fff;
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.6;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: none;
+}
+.gramene-filter-drop:hover {
+    border-color: #123757;
+    background: #123757;
+}
+
+/* Keyboard focus. A box-shadow, because SorghumBase's theme removes the outline
+   of every focused button with !important. The white ring keeps the blue one
+   visible on the orange, green and blue backgrounds. The outline is there for
+   forced-colors mode (Windows contrast themes), which drops every box-shadow
+   and paints outlines in a system colour: it is transparent until then. Its
+   !important outranks the theme's, these selectors being the more specific. */
+.gramene-filter-more:focus-visible,
+.gramene-filter-tool:focus-visible,
+.gramene-filter-switch-btn:focus-visible,
+.gramene-filter-drop:focus-visible,
+.gramene-filter-banner-cancel:focus-visible,
+.gramene-filter-menu-radio input:focus-visible,
+.gramene-filter-expand-none input:focus-visible {
+    outline: 2px solid transparent !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2a6ebb;
+}
+/* Above its neighbours, or a pressed or hovered one paints over the ring. */
+.gramene-filter-switch-btn:focus-visible,
+.gramene-filter-tool:focus-visible {
+    z-index: 1;
+}
+/* Forced colours flatten every fill and drop every shadow. A pressed button is
+   shown by its fill; the row that has just changed, and the one being moved or
+   copied, by a fill and a shadow. Outlines take their place: solid for the
+   change, for as long as the row is marked (and not during a move, whose own
+   outlines would be hidden by it), and double for the source, unlike the
+   destinations' dashed one. */
+@media (forced-colors: active) {
+    .gramene-filter-tree:not(.gramene-filter-tree-moving) .gramene-filter-marked {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+    .gramene-filter-tree:not(.gramene-filter-tree-moving) .gramene-filter-marked .gramene-filter-marked {
+        outline: none;
+    }
+    .gramene-filter-source {
+        outline: 3px double CanvasText;
+        outline-offset: -3px;
+    }
+    .gramene-filter-switch-btn.gramene-filter-switch-on,
+    .gramene-filter-switch-btn.gramene-filter-switch-on:hover,
+    .gramene-filter-tool.gramene-filter-tool-on,
+    .gramene-filter-tool.gramene-filter-tool-on:hover,
+    .gramene-filter-tool.gramene-filter-tool-not.gramene-filter-tool-on,
+    .gramene-filter-tool.gramene-filter-tool-not.gramene-filter-tool-on:hover {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+    }
 }
 
 .gramene-view-header {
@@ -272,13 +696,29 @@
         padding: 2px 0;
     }
 
-    /* Filters: compact */
+    /* Filters: compact text, but controls big enough to tap */
     .gramene-filter {
         font-size: 0.8rem;
         padding: 2px 4px;
     }
-    .gramene-filter-menu li {
-        padding: 4px 4px 4px 10px;
+    .gramene-filter-more {
+        width: 34px;
+        height: 30px;
+    }
+    .gramene-filter-tool {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .gramene-filter-switch-btn {
+        padding: 4px 10px;
+    }
+    .gramene-filter-menu-radio,
+    .gramene-filter-expand-none {
+        padding: 9px 6px;
+    }
+    .gramene-filter-drop,
+    .gramene-filter-banner-cancel {
+        padding: 6px 10px;
     }
 
     /* Suggestion buttons: reasonable tap area */
@@ -381,12 +821,35 @@
 }
 
 
-/* Inline editor, rendered under the node it edits. Sits on the node's own
-   background so it reads as part of that filter rather than a separate panel. */
+/* Inline editor. Opens inside the filter's panel, between the toolbar and the
+   expansion choice. */
 .gramene-filter-editor {
-    padding: 4px 2px 2px;
-    border-top: 1px dashed rgba(0, 0, 0, 0.2);
-    margin-top: 2px;
+    padding: 5px 4px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+}
+/* Save and cancel are react-bootstrap buttons, which the SorghumBase theme
+   inflates with !important. Restate small-button metrics here, as
+   .exprviz-toolbar does (exprViz/styles.css). */
+.gramene-filter-editor .btn,
+.gramene-filter-editor .btn.btn-sm {
+    padding: 0.2rem 0.5rem !important;
+    font-size: 0.8rem !important;
+    line-height: 1.4 !important;
+    font-weight: 400 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    height: auto !important;
+    min-height: 0 !important;
+    border-radius: 0.2rem !important;
+}
+.gramene-filter-editor .btn.gramene-interval-cancel {
+    padding: 0 0.25rem !important;
+    font-size: 0.75rem !important;
+}
+/* The SorghumBase theme adds a chevron after every link-styled button
+   (.btn.btn-link::after) and slides it away on hover. Cancel goes nowhere. */
+.gramene-filter-editor .btn.gramene-interval-cancel::after {
+    content: none;
 }
 
 .gramene-interval-actions {
