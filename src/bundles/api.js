@@ -1,4 +1,5 @@
 import { createAsyncResourceBundle, createSelector } from 'redux-bundler'
+import { latestOnly } from '../utils/latestOnly.js'
 import _ from 'lodash'
 // Import the leaf modules directly (not the package index) so we don't
 // trigger gramene-bins-client/index.js and gramene-trees-client/index.js,
@@ -424,7 +425,10 @@ const grameneSearch = createAsyncResourceBundle({
   name: 'grameneSearch',
   actionBaseType: 'GRAMENE_SEARCH',
   persist: false,
-  getPromise: ({store}) => {
+  // latestOnly: an answer is dropped when a newer search has started, or when
+  // the filters have changed since this one started (the status is 'loading'
+  // only from a search's start to its answer; a change sets 'search')
+  getPromise: latestOnly(({store}) => {
     const offset = store.selectGrameneSearchOffset();
     const rows = store.selectGrameneSearchRows();
     const g = store.selectGrameneGenomes();
@@ -488,7 +492,7 @@ const grameneSearch = createAsyncResourceBundle({
         }
         return res;
       })
-  }
+  }, ({store}) => store.selectGrameneFiltersStatus() === 'loading')
 });
 grameneSearch.reactGrameneSearch = createSelector(
   'selectGrameneSearchShouldUpdate',

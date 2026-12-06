@@ -34,6 +34,7 @@
     "start-main": "SUBSITE=main parcel src/index.html",
     "start-sorghum": "SUBSITE=sorghum parcel src/sorghum.html",
     "start-rice": "SUBSITE=rice parcel src/rice.html",
+    "check": "NODE_ENV=production node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-filters.mjs",
     "prepare": "rm -rf dist .parcel-cache && npx parcel build && node -e \"const c=process.env.npm_command;if(c==='pack'||c==='publish'){const fs=require('fs');fs.copyFileSync('package.json','.package.json.bak');const p=JSON.parse(fs.readFileSync('package.json'));delete p.alias;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')}\"",
     "postpack": "node -e \"const fs=require('fs');if(fs.existsSync('.package.json.bak'))fs.renameSync('.package.json.bak','package.json')\""
   },
