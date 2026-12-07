@@ -153,6 +153,13 @@ const tidyAddressBar = () => {
   if (left.href !== window.location.href) window.history.replaceState(window.history.state, '', left.href);
 };
 
+// The path of the page the browser is on, or null outside a browser. Asked of
+// the browser, not the store: on gramene main React Router changes the page
+// with history.pushState, which redux-bundler never hears of, so the store's
+// address can still name the page the site was loaded on.
+const pagePath = () => ((typeof window !== 'undefined' && window.location
+  && typeof window.location.pathname === 'string') ? window.location.pathname : null);
+
 const grameneFilters = {
   name: 'grameneFilters',
   // The address bar only, not the store: the filters' reaction has already
@@ -175,6 +182,9 @@ const grameneFilters = {
       // Set while the search is still the one the address bar supplied:
       // {text, href} (see GRAMENE_FILTERS_URL_APPLIED).
       fromUrl: null,
+      // The path of the page the search was asked for on (see the end of
+      // getReducer).
+      searchPath: null,
       searchOffset: 0,
       rows: 20
     };
@@ -190,7 +200,7 @@ const grameneFilters = {
     // initialState's own array must never become part of a state: every empty
     // state gets a new one.
     const emptyState = overrides => Object.assign({}, initialState, {children: []}, overrides);
-    return (state = emptyState(), {type, payload}) => {
+    const reducer = (state = emptyState(), {type, payload}) => {
       let newState;
       switch (type) {
         case 'GRAMENE_FILTERS_CLEARED':
@@ -490,7 +500,15 @@ const grameneFilters = {
           }
       }
       return state;
-    }
+    };
+    // Every state that asks for a search records the page it was asked for on.
+    // The link writer compares it with the page the browser is on when the
+    // search finishes (see doWriteGrameneFiltersLink).
+    return (state, action) => {
+      const next = reducer(state, action);
+      if (next === state || next.status !== 'search') return next;
+      return Object.assign({}, next, {searchPath: pagePath()});
+    };
   },
   doNegateGrameneFilter: filter => ({dispatch, getState}) => {
     dispatch({
@@ -589,7 +607,10 @@ const grameneFilters = {
     }
     const myUrl = store.selectUrlObject();
     const genomes = store.selectActiveGenomes();
-    const url = new URL(myUrl.href);
+    // Built on the address the browser is on. The store's can name a page that
+    // a router link has left since (see pagePath).
+    const here = pagePath();
+    const url = new URL(here === null ? myUrl.href : window.location.href);
     // An address that ends in a bare '#' keeps it in the link. redux-bundler
     // drops it when the entry is come back to, sees an address that differs and
     // adds an entry, so Back would never leave. Setting the fragment to what it
@@ -602,6 +623,14 @@ const grameneFilters = {
       action: "filter finished",
       label: url.search
     });
+    // The browser has moved to another page while the search ran: a router
+    // link, or Back or Forward to an entry of another page. The address is
+    // that page's, so nothing is written. Something still has to be
+    // dispatched, as above.
+    if (here !== null && here !== filters.searchPath) {
+      dispatch({type: 'GRAMENE_FILTERS_STATUS_CHANGED', payload: 'ready'});
+      return;
+    }
     // redux-bundler adds a history entry whenever `replace` is false and the
     // address differs at all from the current one. The address bar hardly ever
     // holds a search in exactly the form written here (?idList=, ?sugg=, an
@@ -617,9 +646,7 @@ const grameneFilters = {
     // can also move the browser to another page without the store hearing of
     // it; the path tells.
     const came = filters.fromUrl;
-    const elsewhere = typeof window !== 'undefined' && !!window.location
-      && typeof window.location.pathname === 'string'
-      && window.location.pathname !== myUrl.pathname;
+    const elsewhere = here !== null && here !== myUrl.pathname;
     const replace = !!came && came.text === text && came.href === myUrl.href && !elsewhere;
     // A push leaves the entry it came from as it is: tidy its address first.
     if (!replace) tidyAddressBar();

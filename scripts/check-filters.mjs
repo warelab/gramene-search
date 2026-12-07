@@ -932,6 +932,7 @@ for (const [linkName, href] of Object.entries(LINKS)) {
         assert.ok(!all(s).some(n => n.marked) && !s.filters.showMarked, 'a highlight came in with the link');
       }
       assert.ok(!link.filters.includes('"marked"'), 'the highlight was written to the link');
+      assert.ok(!link.filters.includes('searchPath'), 'the page the search was asked for on was written to the link');
       assertSound(s, 'after opening the link');
 
       // a change made afterwards is a new entry, and Back undoes exactly that
@@ -1418,8 +1419,62 @@ await check('an address changed behind the store (a router link) is not written 
   const entries = s.hist;
   await settle(s);
   assert.deepEqual(s.hist.slice(0, 3), entries, 'the page the router went to lost its entry');
-  assert.deepEqual([s.hist.length, s.at], [4, 3]);
-  assertAtRest(s, 'after the link was written');
+  // The search was asked for on the page the router left, so no link is written.
+  assert.deepEqual([s.hist.length, s.at], [3, 2]);
+  assert.equal(s.filters.status, 'ready');
+  assert.equal(s.requests.length, 0);
+});
+
+const MAIN = 'https://www.gramene.org';
+
+await check("gramene main: a search made on Home, reached by a navbar link from another page, is written on Home, and Back from a second search shows the first there", async () => {
+  for (const page of ['/post/gramene-release-70', '/guides', '/tour']) {
+    const opened = MAIN + page;
+    const s = await open(opened, {before: loadMaps});
+    assert.equal(s.searches, 0, page);
+    routerLink('/');                                     // the navbar's Home link
+    add(s, 'A');
+    await settle(s);
+    assert.equal(new URL(s.url).pathname, '/', `${page}: the search was written on ${new URL(s.url).pathname}`);
+    assert.deepEqual(s.hist.slice(0, 3), [ELSEWHERE, opened, MAIN + '/'], page);
+    assert.deepEqual([s.hist.length, s.at], [4, 3], page);
+    assertAtRest(s, `${page}: after the first search`);
+    assert.ok(!written(s).filters.includes('searchPath'), `${page}: the page was written into the link`);
+    const first = s.url;
+    add(s, 'B');
+    await settle(s);
+    assert.equal(new URL(s.url).pathname, '/', `${page}: the second search was written on ${new URL(s.url).pathname}`);
+    assert.deepEqual([s.hist.length, s.at], [5, 4], page);
+    assert.equal(await back(s), 'stayed', page);
+    assert.equal(s.url, first, `${page}: Back from the second search went to ${s.url}`);
+    assert.equal(shape(s.filters), 'AND[A]', page);
+    assertAtRest(s, `${page}: after Back`);
+    // A reload of that address, or someone it was sent to, gets Home with the search.
+    const again = await open(first, {before: loadMaps});
+    assert.equal(new URL(again.url).pathname, '/', page);
+    assert.equal(shape(again.filters), 'AND[A]', page);
+    assertAtRest(again, `${page}: the address opened again`);
+  }
+});
+
+await check('gramene main: a navbar link followed during the first search from a link keeps its own address, and one Back comes back to the search', async () => {
+  for (const href of [MAIN + '/?idList=G1', MAIN + '/?fq_field=capabilities&fq_value=pubs&category=Curated&name=publication']) {
+    const s = await open(href, {before: loadMaps, duringFirstSearch: () => routerLink('/news')});
+    assert.deepEqual(s.hist, [ELSEWHERE, href, MAIN + '/news'], `${href}: the search wrote an address after the router link`);
+    assert.equal(s.at, 2, href);
+    assert.equal(s.filters.status, 'ready', href);
+    const searched = shape(s.filters);
+    assert.equal(await back(s), 'stayed', href);
+    assert.equal(new URL(s.url).pathname, '/', `${href}: Back went to ${s.url}`);
+    assert.equal(shape(s.filters), searched, href);
+    assertAtRest(s, `${href}: after Back`);
+    assert.deepEqual([s.hist.length, s.at], [3, 1], `${href}: Back added an entry`);
+    assert.equal(await forward(s), 'stayed', href);
+    assert.equal(s.url, MAIN + '/news', href);
+    assert.equal(await back(s), 'stayed', href);
+    assertAtRest(s, `${href}: after Forward and Back`);
+    assert.equal(await back(s), 'left', href);
+  }
 });
 
 // ── answers out of order ──────────────────────────────────────────────────────

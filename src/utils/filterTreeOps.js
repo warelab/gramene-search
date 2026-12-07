@@ -78,12 +78,13 @@ export function toggleMenu(root, leftIdx) {
   return root;
 }
 
-// State of the panel, not of the search. None of it belongs in a link, a saved
-// view or a copied filter. parentIdx and isSource are no longer written; they are
-// listed so that links made by older versions are cleaned on the way in.
+// State of the panel, and the link writer's notes (fromUrl, searchPath), not of
+// the search. None of it belongs in a link, a saved view or a copied filter.
+// parentIdx and isSource are no longer written; they are listed so that links
+// made by older versions are cleaned on the way in.
 export const UI_KEYS = [
   'showMenu', 'marked', 'showMarked', 'moveCopyMode', 'moveCopySource', 'fromUrl',
-  'parentIdx', 'isSource'
+  'searchPath', 'parentIdx', 'isSource'
 ];
 
 const isNode = value => !!value && typeof value === 'object' && !Array.isArray(value);
