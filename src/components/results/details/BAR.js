@@ -13,7 +13,13 @@ const urls = {
   spinner: 'https://www.sorghumbase.org/static/images/dna_spinner.svg'
 };
 
+// Release 70 gene docs keep a gene's other ids in `alt_id`: the MSU locus of a
+// rice gene (earlier docs: `MSU_id`) and the B73 v4 id of a maize gene
+// (earlier docs: `synonyms`). Both places are read, so sites on older data
+// keep working.
 const zmv4_re = /Zm00001d/;
+const msu_re = /^LOC_Os/;
+const altIds = gene => (Array.isArray(gene.alt_id) ? gene.alt_id : []);
 const browsers = {
   sorghum_bicolor: {
     formatGene: gene => gene._id.replace('SORBI_3', 'Sobic.'),
@@ -34,6 +40,8 @@ const browsers = {
   },
   zea_mays: {
     formatGene: gene => {
+      const alt = altIds(gene).find(id => zmv4_re.test(id));
+      if (alt) return alt;
       let id = gene._id;
       if (gene.synonyms) {
         gene.synonyms.forEach(syn => {
@@ -57,7 +65,9 @@ const browsers = {
   },
   oryza_sativa: {
     genome: 'rice',
-    formatGene: gene => gene.MSU_id, // TODO: lookup IRGSP → LOC_ when MSU_id absent
+    // BAR's rice eFP knows MSU loci only. A gene without one has nothing to show.
+    formatGene: gene => gene.MSU_id || altIds(gene).find(id => msu_re.test(id)),
+    idLabel: 'an MSU locus (LOC_Os…)',
     fixStudies: studies => {
       studies = studies.filter(s => s.value !== 'rice_rma' && s.value !== 'rice_mas');
       studies.unshift({ value: 'rice_rma', label: 'rice rma' });
@@ -115,11 +125,18 @@ export default class BAR extends Component {
     if (!browser) {
       return <div><h2>Can't find eFP browser for {gene.system_name}</h2></div>;
     }
+    const efp_gene = browser.formatGene(gene);
+    if (!efp_gene) {
+      return (
+        <div style={{ padding: 20 }}>
+          <p>The eFP browser has no data for this gene: it needs {browser.idLabel || 'an id BAR knows'}, and this gene has none.</p>
+        </div>
+      );
+    }
     if (!this.state.studies) {
       this.getStudies(browser);
       return <img src={urls.spinner} alt="Loading…" />;
     }
-    const efp_gene = browser.formatGene(gene);
     // `study`/`onStudyChange` let a host drive the selection (so a saved view
     // can restore it); fall back to local state when uncontrolled.
     const study = this.props.study || this.state.currentStudy || this.state.studies[0].value;
