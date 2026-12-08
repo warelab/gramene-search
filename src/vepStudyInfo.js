@@ -21,5 +21,9 @@ export const study_info = {
   'oryza_aus': { '20': { label: '19K-RGP', type: 'NAT' } },
   'oryza_sativa117425': { '20': { label: '19K-RGP', type: 'NAT' } },
   'oryza_sativair64rs2': { '20': { label: '19K-RGP', type: 'NAT' } },
-  'oryza_sativamh63': { '20': { label: '19K-RGP', type: 'NAT' } }
+  'oryza_sativamh63': { '20': { label: '19K-RGP', type: 'NAT' } },
+  // Rice 3K calls carried over from the previous rice release; study 1 on these genomes.
+  'oryza_sativaazucena': { '1': { label: 'Rice 3K', type: 'NAT' } },
+  'oryza_sativazs97': { '1': { label: 'Rice 3K', type: 'NAT' } },
+  'oryza_sativa125827': { '1': { label: 'Rice 3K', type: 'NAT' } }
 };
