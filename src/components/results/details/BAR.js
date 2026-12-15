@@ -1,15 +1,21 @@
 // eFP Browser embed — was its own package (gramene-efp-browser@1.0.11),
 // absorbed here on 2026-05-29 to drop the unmaintained nwb/webpack-4 build
 // pipeline and remove a dependency that needed --openssl-legacy-provider.
-// All upstream URLs and species-specific id formatters preserved as-is.
+// Species-specific id formatters preserved as-is.
 
 import React, { Component, useState, useEffect } from 'react';
 
+// The image API and logo are fetched through Gramene's own proxy
+// (data.gramene.org/bar -> bar.utoronto.ca), so the BAR sees one server
+// instead of every user's browser and can limit who calls its API. The proxy
+// forwards only /bar/efp_image/* (-> /api/efp_image/*) and the logo. `app` is
+// the link a user follows to the BAR's own eFP page, so it stays direct.
+const BAR_PROXY = 'https://data.gramene.org/bar';
 const urls = {
-  image:   (genome, study, gene) => `https://bar.utoronto.ca/api/efp_image/efp_${genome}/${study}/Absolute/${gene}`,
+  image:   (genome, study, gene) => `${BAR_PROXY}/efp_image/efp_${genome}/${study}/Absolute/${gene}`,
   app:     (genome, study, gene) => `https://bar.utoronto.ca/efp_${genome}/cgi-bin/efpWeb.cgi?dataSource=${study}&mode=Absolute&primaryGene=${gene}`,
-  studies: genome                => `https://bar.utoronto.ca/api/efp_image/get_efp_data_source/${genome}`,
-  logo:    'https://bar.utoronto.ca/bbc_logo_small.gif',
+  studies: genome                => `${BAR_PROXY}/efp_image/get_efp_data_source/${genome}`,
+  logo:    `${BAR_PROXY}/bbc_logo_small.gif`,
   spinner: 'https://www.sorghumbase.org/static/images/dna_spinner.svg'
 };
 
