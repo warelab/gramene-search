@@ -347,7 +347,17 @@ const written = s => {
   return s.store.selectQueryObject();
 };
 // The filters text of the link for the search on screen, as it reads once decoded.
-const linkOf = s => JSON.stringify(Object.assign(ops.stripUiFlags(s.filters), {status: 'init'}));
+// The first page of a search with no filters over every genome has no link
+// text: its address is the bare page (undefined here, as the query object
+// gives it).
+const linkOf = s => {
+  const f = s.filters;
+  const genomes = s.store.selectActiveGenomes();
+  const maps = s.store.selectGrameneMaps();
+  const everyGenome = genomes.length === 0 || (!!maps && genomes.length === Object.keys(maps).length);
+  if (f.rightIdx === 1 && !f.searchOffset && everyGenome && !f.negate && !f.expand) return undefined;
+  return JSON.stringify(Object.assign(ops.stripUiFlags(f), {status: 'init'}));
+};
 
 // What must be true of the tree after every action.
 function assertSound(s, where) {
@@ -919,7 +929,11 @@ for (const [linkName, href] of Object.entries(LINKS)) {
       // that arrives later makes every genome active, over a subset the link
       // named. That is older than this file and is left alone, so the two
       // states in which it happens are not held to this.)
-      if (!hooks.duringFirstSearch && !hooks.after) {
+      // An unfiltered search of every genome is written as the bare address,
+      // with neither parameter (see linkOf).
+      const bare = link.filters === undefined;
+      if (bare) assert.equal(link.genomes, undefined, 'a bare address kept its genomes parameter');
+      else if (!hooks.duringFirstSearch && !hooks.after) {
         assert.equal(link.genomes, s.store.selectActiveGenomes().join(','));
       }
       if (href === MAIZE && !hooks.duringFirstSearch) assert.equal(link.genomes, '4577');
@@ -931,8 +945,8 @@ for (const [linkName, href] of Object.entries(LINKS)) {
       if (new URL(href).searchParams.has('filters') && s.filters.children.length) {
         assert.ok(!all(s).some(n => n.marked) && !s.filters.showMarked, 'a highlight came in with the link');
       }
-      assert.ok(!link.filters.includes('"marked"'), 'the highlight was written to the link');
-      assert.ok(!link.filters.includes('searchPath'), 'the page the search was asked for on was written to the link');
+      assert.ok(bare || !link.filters.includes('"marked"'), 'the highlight was written to the link');
+      assert.ok(bare || !link.filters.includes('searchPath'), 'the page the search was asked for on was written to the link');
       assertSound(s, 'after opening the link');
 
       // a change made afterwards is a new entry, and Back undoes exactly that
@@ -1779,7 +1793,15 @@ await check('random sequences of every action, Back and Forward among them, keep
       // at rest there is a search with its link in the address bar, or (back on
       // the address the round began at) no search at all
       if (s.filters.status === 'ready') assertAtRest(s, where);
-      else assert.deepEqual([s.filters.status, s.at], ['init', 1], `${where}: not at rest`);
+      else {
+        // 'init' is the page before any search. That is the address the round
+        // began at, and also any entry an unfiltered search left as a bare
+        // address: coming back to one starts no search here (a host on /genes,
+        // or one that keeps its landing page up, starts it).
+        assert.equal(s.filters.status, 'init', `${where}: not at rest`);
+        assert.equal(s.filters.rightIdx, 1, `${where}: filters are left on a page with no search`);
+        assert.equal(written(s).filters, undefined, `${where}: no search, but the address bar names one`);
+      }
     }
   }
   assert.ok(steps === 16000);
@@ -1846,6 +1868,48 @@ await check('random sequences with answers late, out of order, failing or never:
   assert.ok(counts.mostOut >= 3, `at most ${counts.mostOut} searches were out at once`);
   assert.ok(counts.dropped >= 100 && counts.failuresDropped >= 20 && counts.never >= 100,
     `too few late answers: ${JSON.stringify(counts)}`);
+});
+
+// ── the home view ─────────────────────────────────────────────────────────────
+const viewsBundle = (await import('../src/bundles/views.js')).default;
+const homeStore = homeView => makeStore('https://example.org/', [viewsBundle, {
+  name: 'siteConfiguration',
+  selectConfiguration: () => ({homeView, firebaseConfig: {}})
+}]);
+const viewsOn = s => [...s.store.selectGrameneViewsOn()].sort().join(' ');
+const viewIds = s => s.store.selectGrameneViews().options.map(v => v.id);
+
+await check('a host with a home view has it in place of the help view, and other hosts never see it', async () => {
+  const withHome = homeStore(true);
+  assert.ok(viewIds(withHome).includes('home') && !viewIds(withHome).includes('help'));
+  assert.equal(viewsOn(withHome), 'home');
+  const without = homeStore(false);
+  assert.ok(viewIds(without).includes('help') && !viewIds(without).includes('home'));
+  assert.equal(viewsOn(without), 'help');
+});
+
+await check('the home view gives way to another view, to a filter change, and is back alone when the last filter goes', async () => {
+  const s = homeStore(true);
+  // another view switched on
+  s.run('doToggleGrameneView', 'userLists');
+  assert.equal(viewsOn(s), 'userLists');
+  // the host shows one of its pages: the home view alone, the other hidden
+  s.run('doShowGrameneHomeView');
+  assert.equal(viewsOn(s), 'home');
+  // switching the hidden view takes the home view away and leaves that view on
+  s.run('doToggleGrameneView', 'userLists');
+  assert.equal(viewsOn(s), 'userLists');
+  // a filter while the home view is asked for
+  s.run('doShowGrameneHomeView');
+  add(s, 'A');
+  await settle(s);
+  assert.ok(!viewsOn(s).split(' ').includes('home'), `home is still on: ${viewsOn(s)}`);
+  assert.equal(s.store.selectRawGrameneViews().hadFilters, true);
+  // the last filter goes: home alone, the gene-list view off again
+  s.run('doDeleteGrameneFilter', named(s, 'A'));
+  await settle(s);
+  assert.equal(viewsOn(s), 'home');
+  assert.equal(s.store.selectRawGrameneViews().hadFilters, false);
 });
 
 if (failures.length) {

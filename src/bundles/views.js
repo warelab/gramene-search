@@ -5,6 +5,17 @@ const grameneViews = {
   getReducer: () => {
     const initialState = {
       options: [
+        // The host's own pages (portals, news, guides...), shown in the results
+        // column. Only a host that sets `homeView` in its configuration has it,
+        // in place of 'help': see selectGrameneViews. `show: 'on'` here means
+        // the user or the host asked for it; it is also shown, whatever this
+        // says, while no other view is on.
+        {
+          id: 'home',
+          name: 'Home page',
+          show: 'off',
+          shouldScroll: false
+        },
         {
           id: 'help',
           name: 'Help / Demo',
@@ -83,33 +94,78 @@ const grameneViews = {
         //   show: 'disabled'
         // }
       ],
-      touched: {}
+      touched: {},
+      // Whether the filter tree had filters when last looked at; see
+      // reactGrameneHomeView.
+      hadFilters: false
     };
+    const homeIsOn = state => state.options.some(v => v.id === 'home' && v.show === 'on');
+    // A new state with the home view's own switch set. The other views keep
+    // theirs: while the home view is on they are only hidden.
+    const withHome = (state, show) => Object.assign({}, state, {
+      options: state.options.map(v => v.id === 'home' ? {...v, show, shouldScroll: false} : v)
+    });
     return (state = initialState, {type, payload}) => {
       let newState;
       switch (type) {
-        case 'GRAMENE_VIEW_TOGGLED':
+        case 'GRAMENE_VIEW_TOGGLED': {
+          // While the home view is on, every other view reads as off. Switching
+          // one of them takes the home view away and leaves that view on,
+          // whatever its own switch said underneath.
+          const leavesHome = payload !== 'home' && homeIsOn(state);
           newState = Object.assign({},state);
           newState.touched = { ...(state.touched || {}), [payload]: true };
           newState.options.forEach(view => {
             view.shouldScroll = false;
+            if (leavesHome && view.id === 'home') view.show = 'off';
             if (view.id === payload) {
-              view.show = view.show === 'on' ? 'off' : 'on'
+              view.show = (leavesHome || view.show !== 'on') ? 'on' : 'off';
               view.shouldScroll = view.show === 'on';
             }
           });
           return newState;
+        }
         case 'GRAMENE_VIEW_CLICKED':
           newState = Object.assign({}, state);
           newState.touched = { ...(state.touched || {}), [payload]: true };
           newState.options.forEach(view => {
             view.shouldScroll = false;
+            if (payload !== 'home' && view.id === 'home' && view.show === 'on') view.show = 'off';
             if (view.id === payload) {
               view.show = view.show === 'on' ? 'on' : 'on';
               view.shouldScroll = view.show === 'on';
             }
           });
           return newState;
+        // The host asks for its pages: a link to one of them was followed.
+        case 'GRAMENE_HOME_VIEW_SHOWN':
+          return homeIsOn(state) ? state : withHome(state, 'on');
+        // A change to the filters is a request for results, so the home view
+        // gives way to them.
+        case 'GRAMENE_FILTER_ADDED':
+        case 'GRAMENE_FILTER_SET_ADDED':
+        case 'GRAMENE_FILTER_TREE_ADDED':
+        case 'GRAMENE_FILTER_INTERVAL_ADDED':
+        case 'GRAMENE_FILTERS_REPLACED':
+        case 'GRAMENE_FILTER_EDITED':
+        case 'GRAMENE_FILTER_NEGATED':
+        case 'GRAMENE_FILTER_DELETED':
+        case 'GRAMENE_FILTER_MOVED':
+        case 'GRAMENE_FILTER_COPIED':
+        case 'GRAMENE_FILTER_OPERATION_CHANGED':
+        case 'GRAMENE_FILTER_EXPANSION_SET':
+          return homeIsOn(state) ? withHome(state, 'off') : state;
+        case 'GRAMENE_VIEWS_FILTERS_PRESENT':
+          return Object.assign({}, state, {hadFilters: true});
+        // The last filter is gone. Back to the start: the views that do not
+        // depend on results go off too (the ones that do are off already
+        // without filters), which leaves the home view alone on screen.
+        case 'GRAMENE_VIEWS_FILTERS_EMPTIED':
+          return Object.assign({}, state, {
+            hadFilters: false,
+            options: state.options.map(v =>
+              (v.id === 'userLists' && v.show === 'on') ? {...v, show: 'off', shouldScroll: false} : v)
+          });
         case 'GRAMENE_VIEW_SCROLLED':
           newState = Object.assign({}, state);
           newState.options.forEach(v => v.shouldScroll = false)
@@ -147,6 +203,11 @@ const grameneViews = {
   // else (except disabled views) goes off. `touched` is the same map the
   // user-toggled view bundle maintains, so the auto-default logic in
   // selectGrameneViews respects what the user has explicitly set.
+  // For a host with a home view: show it, hiding the other views until one of
+  // them is switched on or the filters change.
+  doShowGrameneHomeView: () => ({dispatch}) => {
+    dispatch({type: 'GRAMENE_HOME_VIEW_SHOWN'});
+  },
   doReplaceGrameneViews: ({on, touched}) => ({dispatch}) => {
     dispatch({type: 'GRAMENE_VIEWS_REPLACED', payload: {on, touched}});
   },
@@ -168,7 +229,11 @@ const grameneViews = {
       const autoDisable = (numFound === 0) || !hasFilters;
       const hasFirebase = !!(config && config.firebaseConfig);
 
-      let options = raw.options;
+      // A host with a home view has it in place of the help view; any other
+      // host never sees it.
+      const homeView = !!(config && config.homeView);
+      const fallbackId = homeView ? 'home' : 'help';
+      let options = raw.options.filter(v => v.id !== (homeView ? 'help' : 'home'));
       if (!hasFirebase) {
         options = options.filter(v => v.id !== 'userLists');
       }
@@ -186,9 +251,13 @@ const grameneViews = {
         if (touched[v.id]) return v;
         return { ...v, show: o };
       });
-      const anyOtherOn = options.some(v => v.id !== 'help' && v.show === 'on');
+      // The home view, when asked for, is shown alone.
+      if (homeView && options.some(v => v.id === 'home' && v.show === 'on')) {
+        options = options.map(v => (v.id === 'home' || v.show !== 'on') ? v : { ...v, show: 'off' });
+      }
+      const anyOtherOn = options.some(v => v.id !== fallbackId && v.show === 'on');
       if (!anyOtherOn) {
-        options = options.map(v => v.id === 'help' ? { ...v, show: 'on' } : v);
+        options = options.map(v => v.id === fallbackId ? { ...v, show: 'on' } : v);
       }
       return { ...raw, options };
     }
@@ -206,5 +275,19 @@ const grameneViews = {
     }
   )
 };
+
+// Keeps `hadFilters` in step with the filter tree, so that the moment the last
+// filter goes is seen and the views return to the start (see the reducer).
+grameneViews.reactGrameneHomeView = createSelector(
+  'selectRawGrameneViews',
+  'selectGrameneFilters',
+  'selectConfiguration',
+  (raw, filters, config) => {
+    if (!(config && config.homeView)) return;
+    const hasFilters = !!(filters && filters.rightIdx > 1);
+    if (hasFilters && !raw.hadFilters) return {type: 'GRAMENE_VIEWS_FILTERS_PRESENT'};
+    if (!hasFilters && raw.hadFilters) return {type: 'GRAMENE_VIEWS_FILTERS_EMPTIED'};
+  }
+);
 
 export default grameneViews;

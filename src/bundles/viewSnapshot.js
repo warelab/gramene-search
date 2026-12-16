@@ -226,7 +226,8 @@ function buildSnapshot(state) {
   if (state.grameneViews && Array.isArray(state.grameneViews.options)) {
     snap.views = {
       on: state.grameneViews.options
-        .filter(v => v && v.show === 'on')
+        // not the host's home view: a shared view is a search and its views
+        .filter(v => v && v.show === 'on' && v.id !== 'home')
         .map(v => v.id),
       touched: {...(state.grameneViews.touched || {})}
     };

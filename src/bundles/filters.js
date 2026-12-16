@@ -617,7 +617,25 @@ const grameneFilters = {
     // reads ('' for a bare '#') removes a bare '#' and keeps a real one.
     url.hash = url.hash;
     const text = linkText(filters);
-    url.search = `filters=${text}&genomes=${genomes.join(',')}`;
+    // The first page of a search with no filters over every genome is what a
+    // page shows without any parameters, so its link is the bare address. A
+    // host that keeps its landing page up while there are no filters then
+    // stays at "/" instead of getting a long ?filters= address.
+    const maps = store.selectGrameneMaps ? store.selectGrameneMaps() : null;
+    const everyGenome = genomes.length === 0
+      || (!!maps && genomes.length === Object.keys(maps).length);
+    const unfiltered = filters.rightIdx === 1 && !filters.searchOffset && everyGenome
+      && !filters.negate && !filters.expand;
+    if (!unfiltered) {
+      url.search = `filters=${text}&genomes=${genomes.join(',')}`;
+    }
+    else if (SEARCH_PARAMS.some(k => url.searchParams.has(k))) {
+      // Only the search goes. Anything else in the address belongs to the page
+      // (a guide's ?doc=, say) and stays, untouched when there is no search to
+      // take out: rewriting it could change how it is escaped, and an address
+      // that differs at all becomes a new history entry.
+      SEARCH_PARAMS.forEach(k => url.searchParams.delete(k));
+    }
     ReactGA.event({
       category: "Gene Search",
       action: "filter finished",
@@ -809,6 +827,9 @@ const grameneFilters = {
   selectGrameneSearchOffset: state => state.grameneFilters.searchOffset,
   selectGrameneSearchRows: state => state.grameneFilters.rows
 };
+
+// Every address-bar parameter that names a search (see reactGrameneFilters).
+const SEARCH_PARAMS = ['filters', 'genomes', 'idList', 'sugg', 'suggestion', 'fq_field', 'fq_value', 'category', 'name'];
 
 const handleIdList = (queryObject) => {
   let actions = [{type: 'GRAMENE_SEARCH_CLEARED'}];

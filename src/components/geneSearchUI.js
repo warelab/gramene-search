@@ -195,8 +195,10 @@ const ResultsCmp = props => {
           // results column without relying on its position or header text —
           // e.g. to anchor a product tour, or mount extra content into a view.
           <div key={idx} ref={divRef} data-tour-view={v.id}>
-            {v.show === 'on' && <div style={{borderTopWidth:'medium'}} className='gramene-view-header'>{v.name}</div>}
-            {v.show === 'on' && React.createElement(inventory[v.id], p)}
+            {/* The home view is the host's own content, passed as the `home`
+                prop of <Results>. It has no header bar. */}
+            {v.show === 'on' && v.id !== 'home' && <div style={{borderTopWidth:'medium'}} className='gramene-view-header'>{v.name}</div>}
+            {v.show === 'on' && (v.id === 'home' ? (props.home || null) : React.createElement(inventory[v.id], p))}
           </div>
         )
       })}
